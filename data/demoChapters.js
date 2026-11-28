@@ -25,4 +25,12 @@ export const demoChapters = {
     instructions: "La escena demo del carrusel está por comenzar.",
     scene: "carrusel",
   },
+  legendDemo: {
+    id: "legendDemo",
+    title: "Legend",
+    description:
+      "El Gran Maestro de Caraval y soberano de la Isla de los Sueños. Este antiguo inmortal de especie humana domina el arte de la magia. Con una presencia cautivadora, teje ilusiones y desafía los límites entre el deseo y la realidad, liderando el espectáculo más deslumbrante y peligroso jamás concebido.",
+    instructions: "La presentación de Legend está por comenzar.",
+    scene: "legend",
+  },
 };
