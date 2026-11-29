@@ -4,6 +4,8 @@ import { createContext, useContext, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import SceneTransition from "@/components/transitions/SceneTransition";
 import { FrozenRouter } from "@/components/transitions/PageTransition";
+import DemoProgressBar from "@/components/demo/DemoProgressBar";
+import { getDemoProgress } from "@/data/demoProgress";
 
 const DemoTransitionContext = createContext(null);
 
@@ -21,9 +23,14 @@ export function useDemoTransition() {
 
 export default function DemoTransitionLayout({ children }) {
   const pathname = usePathname();
+  const progress = getDemoProgress(pathname);
 
   return (
     <div className="relative min-h-svh overflow-hidden">
+      <DemoProgressBar
+        current={progress.current}
+        total={progress.total}
+      />
       <SceneTransition
         className="absolute inset-0 min-h-svh"
         sceneKey={pathname}
