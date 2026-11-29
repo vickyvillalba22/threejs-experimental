@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
 import DemoContinueButton from "@/components/demo/DemoContinueButton";
@@ -8,6 +9,7 @@ import SmokeReveal from "@/components/transitions/SmokeReveal";
 import LegendLiquidEffect from "@/components/demo/legendDemo/LegendLiquidEffect";
 
 export default function LegendDemo({ title, description }) {
+  const router = useRouter();
   const { onReady } = useDemoTransition();
   const shouldReduceMotion = useReducedMotion();
   const imageRef = useRef(null);
@@ -69,7 +71,10 @@ export default function LegendDemo({ title, description }) {
       )}
       {isImageLoaded && (
         <div className="pointer-events-none absolute bottom-4 right-4 z-10 sm:bottom-6 sm:right-6">
-          <DemoContinueButton delay={shouldReduceMotion ? 0 : 2.35} />
+          <DemoContinueButton
+            delay={shouldReduceMotion ? 0 : 2.35}
+            onClick={() => router.push("/demo/finalDemo")}
+          />
         </div>
       )}
     </main>

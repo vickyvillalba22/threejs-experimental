@@ -3,6 +3,7 @@ import HubDemo from "@/components/demo/hubDemo/HubDemo";
 import TiendaDemo from "@/components/demo/tiendaDemo/TiendaDemo";
 import CarruselDemo from "@/components/demo/carruselDemo/CarruselDemo";
 import LegendDemo from "@/components/demo/legendDemo/LegendDemo";
+import FinalDemo from "@/components/demo/finalDemo/FinalDemo";
 import BackButton from "@/components/ui/BackButton";
 import { demoChapters } from "@/data/demoChapters";
 
@@ -41,6 +42,15 @@ export default async function DemoChapterPage({ params }) {
       <>
         <BackButton />
         <LegendDemo {...chapterData} />
+      </>
+    );
+  }
+
+  if (chapterId === "finalDemo") {
+    return (
+      <>
+        <BackButton />
+        <FinalDemo {...chapterData} />
       </>
     );
   }

@@ -33,4 +33,13 @@ export const demoChapters = {
     instructions: "La presentación de Legend está por comenzar.",
     scene: "legend",
   },
+  finalDemo: {
+    id: "finalDemo",
+    title: "El Balcón de los Deseos",
+    description:
+      "Has llegado al balcón del castillo. Bajo un cielo lleno de estrellas, Legend espera para recibir tu deseo.",
+    instructions:
+      "Observa el cielo y prepara el deseo que quieres entregar.",
+    scene: "final",
+  },
 };

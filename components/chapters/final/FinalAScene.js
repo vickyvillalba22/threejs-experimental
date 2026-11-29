@@ -21,7 +21,11 @@ function disposeObject(object) {
   });
 }
 
-export default function FinalAScene({ wishes = [], onReady, onWishesReady }) {
+export default function FinalAScene({
+  wishes = [],
+  onReady,
+  onWishesReady,
+}) {
   const containerRef = useRef(null);
   const wishesRef = useRef(wishes);
   const onReadyRef = useRef(onReady);
@@ -99,7 +103,11 @@ export default function FinalAScene({ wishes = [], onReady, onWishesReady }) {
         const revealOpacity = star.userData.revealOpacity ?? 1;
         const revealProgress = star.userData.revealProgress ?? 1;
         const revealFlash = star.userData.revealFlash ?? 0;
-        star.material.opacity = pulse * Math.min(1, revealOpacity + revealFlash * 0.35);
+        star.material.opacity = Math.min(
+          1,
+          pulse
+            * Math.min(1, revealOpacity + revealFlash * 0.35),
+        );
         star.position.y = star.userData.baseY
           - (1 - revealProgress) * 0.65
           + Math.sin(clock.getElapsedTime() * 0.45 + phase * 6.28) * 0.08;
