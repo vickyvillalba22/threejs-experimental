@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import ParticleTrail from "@/components/ParticleTrail";
 import DemoIntro from "@/components/demo/DemoIntro";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
+import { playDemoSound } from "@/components/audio/DemoSoundEffects";
 
 export default function HomeDemo() {
   const router = useRouter();
@@ -27,6 +28,29 @@ export default function HomeDemo() {
     },
     [],
   );
+
+  useEffect(() => {
+    if (
+      showIntro ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return undefined;
+    }
+
+    function handleDrawingStart(event) {
+      if (event.pointerType && event.pointerType !== "mouse") return;
+
+      void playDemoSound("magic");
+    }
+
+    window.addEventListener("pointerdown", handleDrawingStart, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("pointerdown", handleDrawingStart);
+    };
+  }, [showIntro]);
 
   function handleIntroStart() {
     if (navigationStartedRef.current) return;

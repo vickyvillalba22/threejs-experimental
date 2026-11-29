@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { playDemoSound } from "@/components/audio/DemoSoundEffects";
 import HubPortal3D from "@/components/hub/HubPortal3D";
 
 const INSTRUCTION = "Mantén presionado el arco para descubrir lo que esconde";
@@ -12,7 +13,12 @@ export default function HubDemoScene({ onDemoPhaseChange }) {
   const [isRoseRevealed, setIsRoseRevealed] = useState(false);
 
   return (
-    <main className="relative min-h-svh overflow-hidden bg-app-background text-app-text">
+    <main
+      className="relative min-h-svh overflow-hidden bg-app-background text-app-text"
+      onPointerDown={() => {
+        void playDemoSound("magic");
+      }}
+    >
       <HubPortal3D
         onDemoPhaseChange={(payload) => {
           if (payload?.phase === "rose-revealed") {

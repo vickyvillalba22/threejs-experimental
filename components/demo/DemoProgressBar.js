@@ -4,7 +4,7 @@ export default function DemoProgressBar({ current, total }) {
   const percentage = (safeCurrent / safeTotal) * 100;
 
   return (
-    <div className="pointer-events-none fixed right-4 top-4 z-[110] flex w-[min(12rem,calc(100vw-2rem))] items-center gap-3 sm:right-6 sm:top-6">
+    <div className="pointer-events-none fixed right-4 top-4 z-110 flex w-[min(12rem,calc(100vw-2rem))] items-center gap-3 sm:right-6 sm:top-6">
       <div
         aria-label={`Progreso de la demo: ${safeCurrent} de ${safeTotal} escenas`}
         aria-valuemax={safeTotal}

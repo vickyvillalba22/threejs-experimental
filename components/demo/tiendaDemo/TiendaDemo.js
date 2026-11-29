@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { playDemoSound } from "@/components/audio/DemoSoundEffects";
 import DemoContinueButton from "@/components/demo/DemoContinueButton";
 import InterfaceReveal from "@/components/transitions/InterfaceReveal";
 import SmokeReveal from "@/components/transitions/SmokeReveal";
@@ -49,6 +50,12 @@ export default function TiendaDemo({
       </header>
 
       <TiendaScene
+        onBottleLift={() => {
+          void playDemoSound("shush", { volume: 1 });
+        }}
+        onMaskRevealStart={() => {
+          void playDemoSound("reveal");
+        }}
         onReady={onReady}
         onMaskRevealComplete={() => setIsMaskRevealed(true)}
         showPocketWatch={false}

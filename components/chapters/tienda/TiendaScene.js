@@ -12,7 +12,9 @@ const MASK_REVEAL_VERTICAL_OFFSET = 0.75;
 const POCKET_WATCH_COLOR_REVEAL_DURATION = 1600;
 
 export default function TiendaScene({
+  onBottleLift,
   onMaskClick,
+  onMaskRevealStart,
   onMaskRevealComplete,
   onClockHourChange,
   onReady,
@@ -21,7 +23,9 @@ export default function TiendaScene({
   enablePostMaskInteraction = true,
 }) {
   const containerRef = useRef(null);
+  const onBottleLiftRef = useRef(onBottleLift);
   const onMaskClickRef = useRef(onMaskClick);
+  const onMaskRevealStartRef = useRef(onMaskRevealStart);
   const onMaskRevealCompleteRef = useRef(onMaskRevealComplete);
   const onClockHourChangeRef = useRef(onClockHourChange);
   const onReadyRef = useRef(onReady);
@@ -32,8 +36,16 @@ export default function TiendaScene({
   const pocketWatchEntranceStartedRef = useRef(false);
 
   useEffect(() => {
+    onBottleLiftRef.current = onBottleLift;
+  }, [onBottleLift]);
+
+  useEffect(() => {
     onMaskClickRef.current = onMaskClick;
   }, [onMaskClick]);
+
+  useEffect(() => {
+    onMaskRevealStartRef.current = onMaskRevealStart;
+  }, [onMaskRevealStart]);
 
   useEffect(() => {
     onClockHourChangeRef.current = onClockHourChange;
@@ -389,6 +401,7 @@ export default function TiendaScene({
       if (isMaskEntranceActive) return;
 
       isMaskRevealed = true;
+      onMaskRevealStartRef.current?.();
       if (maskEntranceRoot.parent === bottle) {
         detachMaskFromBottle();
         return;
@@ -983,6 +996,7 @@ export default function TiendaScene({
     function startBottleLift() {
       if (isBottleLifted) return;
       isBottleLifted = true;
+      onBottleLiftRef.current?.();
       isBottleDragging = false;
       bottleLiftStartY = bottle.position.y;
       bottleLiftStartTime = performance.now();

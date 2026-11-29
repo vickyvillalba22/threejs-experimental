@@ -2,6 +2,10 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import {
+  playDemoSound,
+  stopDemoSound,
+} from "@/components/audio/DemoSoundEffects";
 import styles from "./DemoIntro.module.css";
 
 const INTRO_COPY =
@@ -38,6 +42,31 @@ export default function DemoIntro({
       exitNotifiedRef.current = false;
     }
   }, [shouldExit]);
+
+  useEffect(() => {
+    if (visibleCharacters !== 1 || reducedMotion || shouldExit) {
+      return undefined;
+    }
+
+    void playDemoSound("typewriter");
+    return undefined;
+  }, [reducedMotion, shouldExit, visibleCharacters]);
+
+  useEffect(() => {
+    if (!isCopyComplete && !shouldExit) {
+      return undefined;
+    }
+
+    stopDemoSound("typewriter");
+    return undefined;
+  }, [isCopyComplete, shouldExit]);
+
+  useEffect(
+    () => () => {
+      stopDemoSound("typewriter");
+    },
+    [],
+  );
 
   function handleStart() {
     if (shouldExit) return;
