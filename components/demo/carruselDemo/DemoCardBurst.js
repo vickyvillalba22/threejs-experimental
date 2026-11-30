@@ -100,7 +100,7 @@ export default function DemoCardBurst({
     const cards = [];
     const cardCount = reducedMotion ? 8 : 38;
     const burstDuration = reducedMotion ? 0.8 : 3.2;
-    const spawnPoint = new THREE.Vector3(0, -0.86, -0.55);
+    const spawnPoint = new THREE.Vector3(0.5, -3, -10);
 
     loader.load(
       CARD_MODEL_URL,

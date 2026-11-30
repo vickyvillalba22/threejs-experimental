@@ -268,6 +268,9 @@ export default function CarruselDemo() {
         aria-live="polite"
         aria-label={`${foundCards} de 7 cartas encontradas`}
       >
+        <p className="mb-5 max-w-52 text-left text-[20px] leading-snug text-app-subtle sm:mb-8 sm:max-w-64 sm:text-[30px]">
+          Juntá las cartas escondidas haciendo clic sobre ellas.
+        </p>
         <motion.p
           className="relative inline-flex items-center font-app-display text-4xl font-normal leading-none sm:text-[80px]"
           animate={

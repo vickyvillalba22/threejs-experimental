@@ -13,7 +13,7 @@ const softReflectorShader = {
     color: { value: null },
     tDiffuse: { value: null },
     textureMatrix: { value: null },
-    reflectivity: { value: 0.1 },
+    reflectivity: { value: 0.04 },
   },
   vertexShader: `
     uniform mat4 textureMatrix;
@@ -39,11 +39,14 @@ const softReflectorShader = {
     void main() {
       #include <logdepthbuf_fragment>
 
-      vec3 reflection = texture2DProj(tDiffuse, vUv).rgb;
+      // El fondo de la escena se escribe directamente como color de salida,
+      // mientras que la textura del reflejo permanece en espacio lineal.
+      // Tone-mapeamos solo el reflejo para que el color base del piso
+      // coincida con el fondo sin perder el reflejo del carrusel.
+      vec3 reflection = toneMapping(texture2DProj(tDiffuse, vUv).rgb);
       vec3 surfaceColor = mix(color, reflection, reflectivity);
       gl_FragColor = vec4(surfaceColor, 1.0);
 
-      #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }
   `,
@@ -152,7 +155,9 @@ export default function CarruselScene({
 
     // Piso de espejo negro: queda en la escena y no dentro del grupo del
     // carrusel, así el reflejo permanece quieto cuando el usuario lo gira.
-    const floorGeometry = new THREE.PlaneGeometry(24, 24);
+    // El plano debe quedar fuera del encuadre para que no se perciban sus
+    // límites contra el fondo oscuro de la escena.
+    const floorGeometry = new THREE.PlaneGeometry(100, 100);
     const floorReflector = new Reflector(floorGeometry, {
       // La base coincide con el fondo para que el plano no se perciba como
       // una superficie gris; solo debe aparecer el reflejo del carrusel.
@@ -383,7 +388,7 @@ export default function CarruselScene({
             material.vertexColors = false;
             material.color?.set("#ffffff");
             material.transparent = true;
-            material.opacity = 0.72;
+            material.opacity = 0.4;
             material.depthWrite = true;
             material.side = THREE.DoubleSide;
 
