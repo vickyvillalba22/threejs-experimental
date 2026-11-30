@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  getDemoSoundEnabled,
+  subscribeToDemoSoundState,
+} from "@/components/audio/DemoSoundEffects";
 
 const DEFAULT_VOLUME = 0.35;
 const DEFAULT_FADE_DURATION = 2400;
@@ -33,6 +37,10 @@ export default function AmbientMusic({
   const transitionToRef = useRef(null);
   const volumeRef = useRef(initialVolume);
   const isMutedRef = useRef(false);
+  const isSoundEnabledRef = useRef(getDemoSoundEnabled());
+  const [isSoundEnabled, setIsSoundEnabled] = useState(
+    getDemoSoundEnabled(),
+  );
 
   useEffect(() => {
     const players = [new Audio(), new Audio()];
@@ -77,6 +85,20 @@ export default function AmbientMusic({
 
       playersRef.current = [];
     };
+  }, []);
+
+  useEffect(() => {
+    return subscribeToDemoSoundState((enabled) => {
+      isSoundEnabledRef.current = enabled;
+      setIsSoundEnabled(enabled);
+
+      playersRef.current.forEach((player) => {
+        if (!player.paused) {
+          player.volume =
+            enabled && !isMutedRef.current ? volumeRef.current : 0;
+        }
+      });
+    });
   }, []);
 
   useEffect(() => {
@@ -178,7 +200,9 @@ export default function AmbientMusic({
 
             currentPlayer.volume = clampVolume(startingVolume * (1 - progress));
             nextPlayer.volume = clampVolume(
-              (isMutedRef.current ? 0 : volumeRef.current) * progress,
+              (isMutedRef.current || !isSoundEnabledRef.current
+                ? 0
+                : volumeRef.current) * progress,
             );
 
             if (progress < 1) {
@@ -223,7 +247,8 @@ export default function AmbientMusic({
     setIsMuted(nextMuted);
 
     if (activePlayer && !activePlayer.paused) {
-      activePlayer.volume = nextMuted ? 0 : volumeRef.current;
+      activePlayer.volume =
+        nextMuted || !isSoundEnabledRef.current ? 0 : volumeRef.current;
     }
 
   }
@@ -251,7 +276,7 @@ export default function AmbientMusic({
     setVolume(nextVolume);
 
     if (activePlayer && !activePlayer.paused && !isMutedRef.current) {
-      activePlayer.volume = nextVolume;
+      activePlayer.volume = isSoundEnabledRef.current ? nextVolume : 0;
     }
 
   }
@@ -260,6 +285,7 @@ export default function AmbientMusic({
     return null;
   }
 
+  const isEffectivelyMuted = isMuted || !isSoundEnabled;
   const positionClass = alignWithHomeButton
     ? "right-20 sm:right-24"
     : "right-4 sm:right-6";
@@ -294,9 +320,9 @@ export default function AmbientMusic({
           type="button"
           className="flex size-11 shrink-0 items-center justify-center rounded-full border border-app-border bg-black/75 text-app-text shadow-[0_0_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-colors hover:border-app-accent hover:text-app-accent"
           onClick={handleMuteToggle}
-          aria-label={isMuted ? "Activar sonido" : "Silenciar sonido"}
-          aria-pressed={isMuted}
-          title={isMuted ? "Activar sonido" : "Silenciar sonido"}
+           aria-label={isEffectivelyMuted ? "Activar sonido" : "Silenciar sonido"}
+           aria-pressed={isEffectivelyMuted}
+           title={isEffectivelyMuted ? "Activar sonido" : "Silenciar sonido"}
         >
           <svg
             aria-hidden="true"
@@ -307,7 +333,7 @@ export default function AmbientMusic({
             className="size-5"
           >
             <path d="M4 10v4h3l4 3V7L7 10H4Z" strokeLinejoin="round" />
-            {isMuted ? (
+            {isEffectivelyMuted ? (
               <path d="m16 10 4 4m0-4-4 4" strokeLinecap="round" />
             ) : (
               <>
@@ -337,7 +363,7 @@ export default function AmbientMusic({
           className="size-5"
         >
           <path d="M4 10v4h3l4 3V7L7 10H4Z" strokeLinejoin="round" />
-          {isMuted ? (
+          {isEffectivelyMuted ? (
             <path d="m16 10 4 4m0-4-4 4" strokeLinecap="round" />
           ) : (
             <>

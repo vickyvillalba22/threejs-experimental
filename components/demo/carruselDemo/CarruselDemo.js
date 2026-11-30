@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import CarruselScene from "@/components/chapters/carrusel/CarruselScene";
+import {
+  createDemoSoundDirectionController,
+  playDemoSound,
+  stopDemoSound,
+} from "@/components/audio/DemoSoundEffects";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
 import DemoCardBurst from "@/components/demo/carruselDemo/DemoCardBurst";
 import DemoHatReveal from "@/components/demo/carruselDemo/DemoHatReveal";
@@ -30,6 +35,7 @@ export default function CarruselDemo() {
   const counterRef = useRef(null);
   const completionStartedRef = useRef(false);
   const legendNavigationStartedRef = useRef(false);
+  const carouselSoundRef = useRef(null);
   const [foundCards, setFoundCards] = useState(0);
   const [flyingCards, setFlyingCards] = useState([]);
   const [cardBurstActive, setCardBurstActive] = useState(false);
@@ -39,6 +45,50 @@ export default function CarruselDemo() {
   useEffect(() => {
     onReady({ scene: "carrusel-demo" });
   }, [onReady]);
+
+  useEffect(() => {
+    const carouselSound = createDemoSoundDirectionController("carrusel", {
+      fadeIn: 1200,
+      fadeOut: 900,
+      playbackRate: 1,
+      volume: 0.35,
+    });
+    carouselSoundRef.current = carouselSound;
+    void carouselSound.start();
+
+    return () => {
+      carouselSound.stop();
+      stopDemoSound("cards", { fadeOut: 300 });
+      window.setTimeout(() => carouselSound.dispose(), 1000);
+      carouselSoundRef.current = null;
+    };
+  }, []);
+
+  function handleCarouselRotationStart() {
+    void carouselSoundRef.current?.start();
+  }
+
+  function handleCarouselRotationChange({ deltaRotation } = {}) {
+    if (!deltaRotation) return;
+
+    carouselSoundRef.current?.setDirection(deltaRotation);
+  }
+
+  function handleCarouselRotationEnd() {
+    carouselSoundRef.current?.setDirection(1);
+  }
+
+  function handleCardsBurstStart() {
+    void playDemoSound("cards", {
+      loop: true,
+      volume: 0.55,
+    });
+  }
+
+  function handleCardsBurstComplete() {
+    stopDemoSound("cards", { fadeOut: 500 });
+    setHatVisible(false);
+  }
 
   function handleCardFound() {
     if (completionStartedRef.current) return;
@@ -57,6 +107,8 @@ export default function CarruselDemo() {
   function handleCardFoundDetails({ value, clientX, clientY }) {
     const counterBounds = counterRef.current?.getBoundingClientRect();
     if (!counterBounds) return;
+
+    void playDemoSound("shush", { volume: 1 });
 
     const flyingCard = {
       id: `${value}-${Date.now()}`,
@@ -111,6 +163,9 @@ export default function CarruselDemo() {
         <CarruselScene
           onCardFound={handleCardFound}
           onCardFoundDetails={handleCardFoundDetails}
+          onUserRotationStart={handleCarouselRotationStart}
+          onUserRotationChange={handleCarouselRotationChange}
+          onUserRotationEnd={handleCarouselRotationEnd}
         />
       </motion.div>
 
@@ -186,7 +241,8 @@ export default function CarruselDemo() {
           {cardBurstActive && (
             <DemoCardBurst
               reducedMotion={shouldReduceMotion}
-              onComplete={() => setHatVisible(false)}
+              onStart={handleCardsBurstStart}
+              onComplete={handleCardsBurstComplete}
             />
           )}
         </>

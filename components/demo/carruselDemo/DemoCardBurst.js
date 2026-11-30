@@ -44,14 +44,17 @@ function cubicBezier(start, controlA, controlB, end, progress, target) {
 
 export default function DemoCardBurst({
   reducedMotion = false,
+  onStart,
   onComplete,
 }) {
   const containerRef = useRef(null);
+  const onStartRef = useRef(onStart);
   const onCompleteRef = useRef(onComplete);
 
   useEffect(() => {
+    onStartRef.current = onStart;
     onCompleteRef.current = onComplete;
-  }, [onComplete]);
+  }, [onComplete, onStart]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -223,6 +226,7 @@ export default function DemoCardBurst({
           ? Math.max(...cards.map((item) => item.delay + item.duration))
           : 0;
         burstStartedAt = performance.now();
+        onStartRef.current?.();
       },
       undefined,
       (error) => {

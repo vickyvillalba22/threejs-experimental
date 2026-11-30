@@ -55,11 +55,17 @@ export default function CarruselScene({
   isCardReveal = false,
   showDeck = false,
   onCardRevealComplete,
+  onUserRotationStart,
+  onUserRotationChange,
+  onUserRotationEnd,
 }) {
   const containerRef = useRef(null);
   const onCardFoundRef = useRef(onCardFound);
   const onCardFoundDetailsRef = useRef(onCardFoundDetails);
   const onCardRevealCompleteRef = useRef(onCardRevealComplete);
+  const onUserRotationStartRef = useRef(onUserRotationStart);
+  const onUserRotationChangeRef = useRef(onUserRotationChange);
+  const onUserRotationEndRef = useRef(onUserRotationEnd);
   const floatingCardsRef = useRef(null);
   const deckRootRef = useRef(null);
   const deckEntranceRef = useRef(null);
@@ -78,6 +84,18 @@ export default function CarruselScene({
   useEffect(() => {
     onCardRevealCompleteRef.current = onCardRevealComplete;
   }, [onCardRevealComplete]);
+
+  useEffect(() => {
+    onUserRotationStartRef.current = onUserRotationStart;
+  }, [onUserRotationStart]);
+
+  useEffect(() => {
+    onUserRotationChangeRef.current = onUserRotationChange;
+  }, [onUserRotationChange]);
+
+  useEffect(() => {
+    onUserRotationEndRef.current = onUserRotationEnd;
+  }, [onUserRotationEnd]);
 
   useEffect(() => {
     cardRevealActiveRef.current = isCardReveal;
@@ -437,17 +455,27 @@ export default function CarruselScene({
       pointer.active = true;
       pointer.x = event.clientX;
       renderer.domElement.setPointerCapture(event.pointerId);
+      onUserRotationStartRef.current?.();
     }
 
     function handlePointerMove(event) {
       if (!pointer.active || !carouselReady || cardRevealActiveRef.current || showDeckRef.current) return;
       const deltaX = event.clientX - pointer.x;
       pointer.x = event.clientX;
-      carouselRoot.rotation.y += deltaX * 0.008;
+      const deltaRotation = deltaX * 0.008;
+      carouselRoot.rotation.y += deltaRotation;
+      onUserRotationChangeRef.current?.({
+        deltaRotation,
+        deltaX,
+      });
     }
 
     function handlePointerUp(event) {
+      const wasActive = pointer.active;
       pointer.active = false;
+      if (wasActive) {
+        onUserRotationEndRef.current?.();
+      }
       if (renderer.domElement.hasPointerCapture(event.pointerId)) {
         renderer.domElement.releasePointerCapture(event.pointerId);
       }
