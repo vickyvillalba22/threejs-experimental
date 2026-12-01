@@ -25,6 +25,7 @@ export default function FinalAScene({
   wishes = [],
   onReady,
   onWishesReady,
+  wishZoneBounds,
 }) {
   const containerRef = useRef(null);
   const wishesRef = useRef(wishes);
@@ -60,7 +61,7 @@ export default function FinalAScene({
       syncWishStars,
       updateWishStars,
       arrivalPulseTexture,
-    } = createEffects(world);
+    } = createEffects(world, { wishZone: wishZoneBounds });
     const camera = createCamera();
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -164,7 +165,7 @@ export default function FinalAScene({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [wishZoneBounds]);
 
   return (
     <div ref={containerRef} className="absolute inset-0" aria-label="Cielo de deseos">

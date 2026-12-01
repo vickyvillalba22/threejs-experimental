@@ -48,16 +48,27 @@ function hashString(value) {
 const WISH_REVEAL_GAP = 0.52;
 const WISH_REVEAL_DURATION = 0.9;
 const ARRIVAL_PULSE_DURATION = 0.85;
+const DEFAULT_WISH_ZONE = Object.freeze({
+  maxX: 4,
+  maxY: 9.5,
+  maxZ: 12,
+  minX: -4,
+  minY: 4,
+  minZ: 7,
+});
 
 function easeOutCubic(value) {
   return 1 - (1 - value) ** 3;
 }
 
-function createWishStar(wish, index, isRevealing, wishStarTexture) {
+function createWishStar(wish, index, isRevealing, wishStarTexture, wishZone) {
   const hash = hashString(wish.id);
-  const x = ((hash % 1000) / 1000 - 0.5) * 8;
-  const y = 4 + (((hash >>> 8) % 1000) / 1000) * 5.5;
-  const z = 7 + (((hash >>> 18) % 1000) / 1000) * 5;
+  const xProgress = (hash % 1000) / 1000;
+  const yProgress = ((hash >>> 8) % 1000) / 1000;
+  const zProgress = ((hash >>> 18) % 1000) / 1000;
+  const x = THREE.MathUtils.lerp(wishZone.minX, wishZone.maxX, xProgress);
+  const y = THREE.MathUtils.lerp(wishZone.minY, wishZone.maxY, yProgress);
+  const z = THREE.MathUtils.lerp(wishZone.minZ, wishZone.maxZ, zProgress);
   const star = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: wishStarTexture,
@@ -82,7 +93,7 @@ function createWishStar(wish, index, isRevealing, wishStarTexture) {
   return star;
 }
 
-export function createEffects(world) {
+export function createEffects(world, { wishZone = DEFAULT_WISH_ZONE } = {}) {
   const effects = new THREE.Group();
   effects.name = "Effects";
   world.add(effects);
@@ -130,6 +141,7 @@ export function createEffects(world) {
         revealingStars.length,
         true,
         wishStarTexture,
+        wishZone,
       );
       const arrivalPulse = new THREE.Sprite(
         new THREE.SpriteMaterial({

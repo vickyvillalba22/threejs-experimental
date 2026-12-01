@@ -72,7 +72,18 @@ export default function DemoWishModal({
   }
 
   return (
-    <div className="fixed inset-0 z-20 grid place-items-center bg-black/45 px-5 py-8 backdrop-blur-[3px]">
+    <motion.div
+      className="fixed inset-0 z-20 grid place-items-center bg-black/45 px-5 py-8 backdrop-blur-[3px]"
+      initial={{
+        opacity: 0,
+        scale: shouldReduceMotion ? 1 : 1.025,
+      }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{
+        duration: shouldReduceMotion ? 0 : 0.9,
+        ease: [0.16, 1, 0.3, 1],
+      }}
+    >
       <section
         className="w-full max-w-xl px-6 py-9 text-center sm:px-12 sm:py-12"
         role="dialog"
@@ -96,7 +107,7 @@ export default function DemoWishModal({
               <AnimatePresence mode="wait">
                 <motion.p
                   key={`intro-${fragmentIndex}`}
-                  className="max-w-md font-app-display text-3xl leading-tight text-white sm:text-5xl"
+                  className="max-w-md font-app-display text-3xl leading-tight text-white sm:text-[4em]"
                   initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -14 }}
@@ -124,7 +135,7 @@ export default function DemoWishModal({
 
             <button
               type="button"
-              className="mt-9 border border-white/35 rounded-2xl px-5 py-3 text-xs tracking-[0.18em] text-white transition-colors hover:border-[#ffe7a1] hover:text-[#ffe7a1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe7a1]"
+              className="mt-9 border border-white/35 rounded-2xl px-5 py-3 text-[20px] font-bold tracking-[0.18em] text-white transition-colors hover:border-[#ffe7a1] hover:text-[#ffe7a1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe7a1]"
               onClick={handleContinue}
             >
               {isLastFragment ? "CONTINUAR" : "SEGUIR"}
@@ -133,14 +144,14 @@ export default function DemoWishModal({
         ) : (
           <form className="mt-8" onSubmit={handleSubmit}>
             <label
-              className="block font-app-display text-3xl leading-tight text-white sm:text-5xl"
+              className="block font-app-display text-3xl leading-tight text-white sm:text-[4em]"
               htmlFor="demo-wish"
             >
               Escribe tu deseo
             </label>
             <textarea
               id="demo-wish"
-              className="mt-8 min-h-32 w-full resize-none bg-transparent p-0 text-center text-lg leading-relaxed text-white border border-white/50 rounded-2xl placeholder:text-white/40 sm:text-xl"
+              className="mt-8 min-h-32 w-full resize-none bg-transparent p-0 text-center text-lg leading-relaxed text-white border border-white/50 rounded-2xl placeholder:text-white/40 sm:text-[30px]"
               value={wishValue}
               onChange={(event) => {
                 setWishValue(event.target.value);
@@ -152,17 +163,17 @@ export default function DemoWishModal({
               aria-describedby={error ? "demo-wish-error" : "demo-wish-count"}
               autoFocus
             />
-            <p id="demo-wish-count" className="mt-3 text-xs text-white/45">
+            <p id="demo-wish-count" className="mt-3 text-[20px] text-white/45">
               {wishValue.length}/280
             </p>
             {error && (
-              <p id="demo-wish-error" className="mt-3 text-sm text-[#ffc4b8]" role="alert">
+              <p id="demo-wish-error" className="mt-3 text-[20px] text-[#ffc4b8]" role="alert">
                 {error}
               </p>
             )}
             <button
               type="submit"
-              className="mt-7 border border-white/35 rounded-2xl px-5 py-3 text-xs tracking-[0.18em] text-white transition-colors hover:border-[#ffe7a1] hover:text-[#ffe7a1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe7a1] disabled:cursor-wait disabled:opacity-50"
+              className="mt-7 border border-white/35 rounded-2xl px-5 py-3 text-[20px] font-bold tracking-[0.18em] text-white transition-colors hover:border-[#ffe7a1] hover:text-[#ffe7a1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe7a1] disabled:cursor-wait disabled:opacity-50"
               disabled={isSaving}
             >
               {isSaving ? "GUARDANDO…" : "ENTREGAR EL DESEO"}
@@ -170,6 +181,6 @@ export default function DemoWishModal({
           </form>
         )}
       </section>
-    </div>
+    </motion.div>
   );
 }

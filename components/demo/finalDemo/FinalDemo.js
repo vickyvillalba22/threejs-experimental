@@ -4,10 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import FinalAScene from "@/components/chapters/final/FinalAScene";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
+import DemoParticleLoader from "@/components/demo/finalDemo/DemoParticleLoader";
 import DemoWishModal from "@/components/demo/finalDemo/DemoWishModal";
 import { useDemoWishes } from "@/hooks/useDemoWishes";
 
 const AUTO_RETURN_SECONDS = 40;
+const FINAL_ENTRANCE_DELAY = 2500;
+const DEMO_WISH_ZONE_BOUNDS = Object.freeze({
+  maxX: 6.6,
+  maxY: 9.1,
+  maxZ: 12,
+  minX: -6.6,
+  minY: 1.5,
+  minZ: 7,
+});
 
 export default function FinalDemo() {
   const router = useRouter();
@@ -15,10 +25,23 @@ export default function FinalDemo() {
   const [wishes, setWishes] = useState([]);
   const { isSaving, ready, saveWish } = useDemoWishes(setWishes);
   const [isSceneReady, setIsSceneReady] = useState(false);
+  const [isWishIntroReady, setIsWishIntroReady] = useState(false);
   const [hasSubmittedWish, setHasSubmittedWish] = useState(false);
   const [isWishAnimationComplete, setIsWishAnimationComplete] = useState(false);
   const [secondsToHome, setSecondsToHome] = useState(AUTO_RETURN_SECONDS);
   const hasSubmittedWishRef = useRef(false);
+
+  useEffect(() => {
+    if (!isSceneReady || !ready || hasSubmittedWish) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setIsWishIntroReady(true);
+    }, FINAL_ENTRANCE_DELAY);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [hasSubmittedWish, isSceneReady, ready]);
 
   useEffect(() => {
     if (!hasSubmittedWish || !isWishAnimationComplete) {
@@ -42,6 +65,7 @@ export default function FinalDemo() {
     <main className="relative min-h-svh overflow-hidden bg-[#070914]">
       <FinalAScene
         wishes={wishes}
+        wishZoneBounds={DEMO_WISH_ZONE_BOUNDS}
         onReady={() => {
           setIsSceneReady(true);
           onReady({ scene: "final-demo" });
@@ -54,15 +78,14 @@ export default function FinalDemo() {
       />
       {(!isSceneReady || !ready) && (
         <section
-          className="absolute inset-0 z-10 grid place-items-center bg-[#070914] text-center text-white/65"
-          aria-live="polite"
+          className="absolute inset-0 z-10 grid place-items-center bg-[#070914]"
+          role="status"
+          aria-label="Cargando la escena"
         >
-          <p className="px-6 text-sm tracking-[0.08em]">
-            Las estrellas te guían hacia tu deseo.
-          </p>
+          <DemoParticleLoader className="h-40 w-40 sm:h-52 sm:w-52" />
         </section>
       )}
-      {isSceneReady && ready && !hasSubmittedWish && (
+      {isSceneReady && ready && isWishIntroReady && !hasSubmittedWish && (
         <DemoWishModal
           isSaving={isSaving}
           onComplete={() => {
