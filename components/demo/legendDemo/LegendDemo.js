@@ -10,10 +10,15 @@ import LegendLiquidEffect from "@/components/demo/legendDemo/LegendLiquidEffect"
 
 export default function LegendDemo({ title, description }) {
   const router = useRouter();
-  const { onReady } = useDemoTransition();
+  const { onReady, startLoading } = useDemoTransition();
   const shouldReduceMotion = useReducedMotion();
   const imageRef = useRef(null);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
+
+  function handleContinue() {
+    startLoading("/demo/finalDemo");
+    window.setTimeout(() => router.push("/demo/finalDemo"), 0);
+  }
 
   useEffect(() => {
     onReady({ scene: "legend-demo" });
@@ -80,7 +85,7 @@ export default function LegendDemo({ title, description }) {
         <div className="pointer-events-none absolute bottom-4 right-4 z-10 sm:bottom-6 sm:right-6">
           <DemoContinueButton
             delay={shouldReduceMotion ? 0 : 2.35}
-            onClick={() => router.push("/demo/finalDemo")}
+            onClick={handleContinue}
           />
         </div>
       )}

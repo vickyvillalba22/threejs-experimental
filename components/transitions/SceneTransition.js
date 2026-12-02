@@ -134,6 +134,7 @@ export default function SceneTransition({
   mode = "sync",
   animateInitial = true,
   onComplete,
+  onExitComplete,
   className,
   ...props
 }) {
@@ -141,7 +142,7 @@ export default function SceneTransition({
   const preset = getSceneTransitionPreset(variant);
 
   return (
-    <AnimatePresence mode={mode}>
+    <AnimatePresence mode={mode} onExitComplete={onExitComplete}>
       <SceneTransitionEntry
         key={sceneKey}
         {...props}

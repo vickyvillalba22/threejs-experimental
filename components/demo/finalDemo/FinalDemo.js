@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import FinalAScene from "@/components/chapters/final/FinalAScene";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
-import DemoParticleLoader from "@/components/demo/finalDemo/DemoParticleLoader";
 import DemoWishModal from "@/components/demo/finalDemo/DemoWishModal";
 import { useDemoWishes } from "@/hooks/useDemoWishes";
 
@@ -76,15 +75,6 @@ export default function FinalDemo() {
           }
         }}
       />
-      {(!isSceneReady || !ready) && (
-        <section
-          className="absolute inset-0 z-10 grid place-items-center bg-[#070914]"
-          role="status"
-          aria-label="Cargando la escena"
-        >
-          <DemoParticleLoader className="h-40 w-40 sm:h-52 sm:w-52" />
-        </section>
-      )}
       {isSceneReady && ready && isWishIntroReady && !hasSubmittedWish && (
         <DemoWishModal
           isSaving={isSaving}

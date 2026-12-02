@@ -15,7 +15,7 @@ export default function HomeButton({ className = "" }) {
     <>
       <button
         type="button"
-        className={`fixed bottom-4 right-4 z-[100] inline-flex size-11 items-center justify-center rounded-full border border-app-border bg-black/65 text-app-text shadow-[0_0_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-colors hover:border-app-accent hover:text-app-accent sm:bottom-6 sm:right-6 ${className}`}
+        className={`fixed bottom-4 right-4 z-100 inline-flex size-11 items-center justify-center rounded-full border border-app-border bg-black/65 text-app-text shadow-[0_0_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-colors hover:border-app-accent hover:text-app-accent sm:bottom-6 sm:right-6 ${className}`}
         onClick={() => setIsModalOpen(true)}
         aria-label="Volver al inicio"
         title="Volver al inicio"
@@ -36,7 +36,7 @@ export default function HomeButton({ className = "" }) {
 
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-[110] grid place-items-center bg-black/65 p-6 backdrop-blur-sm"
+          className="fixed inset-0 z-110 grid place-items-center bg-black/65 p-6 backdrop-blur-sm"
           role="presentation"
           onClick={() => setIsModalOpen(false)}
         >
