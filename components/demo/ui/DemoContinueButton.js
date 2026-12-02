@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import styles from "./DemoIntro.module.css";
+import styles from "../intro/DemoIntro.module.css";
 
 export default function DemoContinueButton({
   children = "CONTINUAR",

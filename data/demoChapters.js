@@ -29,9 +29,9 @@ export const demoChapters = {
     id: "legendDemo",
     title: "Legend",
     description: [
-      "Gran Maestro de Caraval",
+      "Gran Maestro de Caraval, el espectáculo más deslumbrante y peligroso jamás concebido.",
       "Antiguo inmortal de especie humana que domina el arte de la magia y las ilusiones.",
-      "Con una presencia cautivadora, desafía los límites entre el deseo y la realidad, liderando el espectáculo más deslumbrante y peligroso jamás concebido.",
+      "Puede desafiar los límites entre el deseo y la realidad.",
     ],
     instructions: "La presentación de Legend está por comenzar.",
     scene: "legend",

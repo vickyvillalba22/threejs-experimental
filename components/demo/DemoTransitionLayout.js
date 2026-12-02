@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import SceneTransition from "@/components/transitions/SceneTransition";
 import { FrozenRouter } from "@/components/transitions/PageTransition";
-import DemoProgressBar from "@/components/demo/DemoProgressBar";
+import DemoProgressBar from "@/components/demo/ui/DemoProgressBar";
 import { getDemoProgress } from "@/data/demoProgress";
 
 const DemoTransitionContext = createContext(null);

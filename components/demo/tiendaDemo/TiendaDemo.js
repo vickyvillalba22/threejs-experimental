@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { playDemoSound } from "@/components/audio/DemoSoundEffects";
-import DemoContinueButton from "@/components/demo/DemoContinueButton";
+import DemoContinueButton from "@/components/demo/ui/DemoContinueButton";
 import InterfaceReveal from "@/components/transitions/InterfaceReveal";
 import SmokeReveal from "@/components/transitions/SmokeReveal";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";

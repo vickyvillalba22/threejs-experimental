@@ -60,6 +60,11 @@ export default function ParticleTrail({
   gestureSize = 1,
   gestureSparks = 0,
   electricityDensity = 0,
+  interactiveGesture = true,
+  particleLimit = MAX_PARTICLES,
+  trailDensity = 1,
+  maxPixelRatio = 2,
+  powerPreference = "high-performance",
 }) {
   const canvasRef = useRef(null);
   const onRevealRef = useRef(onReveal);
@@ -71,7 +76,17 @@ export default function ParticleTrail({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const finePointer = window.matchMedia("(pointer: fine)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const maxParticles = Math.max(1, Math.floor(particleLimit));
+    const useElectricity = interactiveGesture && electricityDensity > 0;
+
+    if (
+      !canvas ||
+      !finePointer.matches ||
+      reducedMotion.matches ||
+      !Number.isFinite(maxParticles)
+    ) {
       return undefined;
     }
 
@@ -83,13 +98,13 @@ export default function ParticleTrail({
       alpha: true,
       antialias: true,
       canvas,
-      powerPreference: "high-performance",
+      powerPreference,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
 
-    const positions = new Float32Array(MAX_PARTICLES * 3);
-    const alphas = new Float32Array(MAX_PARTICLES);
-    const sizes = new Float32Array(MAX_PARTICLES);
+    const positions = new Float32Array(maxParticles * 3);
+    const alphas = new Float32Array(maxParticles);
+    const sizes = new Float32Array(maxParticles);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("aAlpha", new THREE.BufferAttribute(alphas, 1));
@@ -108,30 +123,38 @@ export default function ParticleTrail({
     const points = new THREE.Points(geometry, material);
     scene.add(points);
 
-    const electricPositions = new Float32Array(MAX_ELECTRIC_SEGMENTS * 2 * 3);
-    const electricAlphas = new Float32Array(MAX_ELECTRIC_SEGMENTS * 2);
-    const electricGeometry = new THREE.BufferGeometry();
-    electricGeometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(electricPositions, 3),
-    );
-    electricGeometry.setAttribute(
-      "aAlpha",
-      new THREE.BufferAttribute(electricAlphas, 1),
-    );
+    const electricGeometry = useElectricity ? new THREE.BufferGeometry() : null;
+    const electricMaterial = useElectricity
+      ? new THREE.ShaderMaterial({
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          fragmentShader: electricFragmentShader,
+          transparent: true,
+          vertexShader: electricVertexShader,
+        })
+      : null;
+    const electricLines =
+      electricGeometry && electricMaterial
+        ? new THREE.LineSegments(electricGeometry, electricMaterial)
+        : null;
 
-    const electricMaterial = new THREE.ShaderMaterial({
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      fragmentShader: electricFragmentShader,
-      transparent: true,
-      vertexShader: electricVertexShader,
-    });
-    const electricLines = new THREE.LineSegments(
-      electricGeometry,
-      electricMaterial,
-    );
-    scene.add(electricLines);
+    if (electricGeometry && electricLines) {
+      electricGeometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(
+          new Float32Array(MAX_ELECTRIC_SEGMENTS * 2 * 3),
+          3,
+        ),
+      );
+      electricGeometry.setAttribute(
+        "aAlpha",
+        new THREE.BufferAttribute(
+          new Float32Array(MAX_ELECTRIC_SEGMENTS * 2),
+          1,
+        ),
+      );
+      scene.add(electricLines);
+    }
 
     const particles = [];
     const electricArcs = [];
@@ -166,7 +189,7 @@ export default function ParticleTrail({
       spreadMultiplier = 1,
       sizeMultiplier = 1,
     ) {
-      if (particles.length >= MAX_PARTICLES) {
+      if (particles.length >= maxParticles) {
         particles.shift();
       }
 
@@ -299,10 +322,10 @@ export default function ParticleTrail({
       const deltaY = nextY - previousPointer.y;
       const distance = Math.hypot(deltaX, deltaY);
       const steps = Math.min(18, Math.max(3, Math.ceil(distance * 42)));
-      const isGestureTrail = isDrawingGesture;
+      const isGestureTrail = interactiveGesture && isDrawingGesture;
       const emissionSteps = isGestureTrail
         ? Math.ceil(steps * Math.max(1, gestureDensity))
-        : steps;
+        : Math.max(1, Math.ceil(steps * trailDensity));
       const spreadMultiplier = isGestureTrail ? gestureSpread : 1;
       const sizeMultiplier = isGestureTrail ? gestureSize : 1;
       const sparkCount = isGestureTrail
@@ -340,11 +363,11 @@ export default function ParticleTrail({
         );
       }
 
-      for (let index = 0; index < electricArcCount; index += 1) {
+      for (let index = 0; useElectricity && index < electricArcCount; index += 1) {
         addElectricArc(nextX, nextY, deltaX, deltaY);
       }
 
-      if (isDrawingGesture) {
+      if (interactiveGesture && isDrawingGesture) {
         gesturePoints.push({ x: nextX, y: nextY });
         if (gesturePoints.length > 160) gesturePoints.shift();
       }
@@ -379,8 +402,15 @@ export default function ParticleTrail({
       const delta = Math.min((time - lastTime) / 1000, 0.05);
       lastTime = time;
 
+      if (document.hidden) {
+        animationFrame = requestAnimationFrame(render);
+        return;
+      }
+
       let activeParticles = 0;
-      for (const particle of particles) {
+      let retainedParticles = 0;
+      for (let index = 0; index < particles.length; index += 1) {
+        const particle = particles[index];
         particle.age += delta;
         if (particle.age >= particle.life) {
           continue;
@@ -398,51 +428,58 @@ export default function ParticleTrail({
         alphas[activeParticles] = particle.alpha * (1 - lifeProgress) ** 1.8;
         sizes[activeParticles] = particle.size * (1 - lifeProgress * 0.35);
         activeParticles += 1;
+        particles[retainedParticles] = particle;
+        retainedParticles += 1;
       }
 
-      particles.splice(0, particles.length, ...particles.filter((particle) => particle.age < particle.life));
+      particles.length = retainedParticles;
       geometry.setDrawRange(0, activeParticles);
       geometry.attributes.position.needsUpdate = true;
       geometry.attributes.aAlpha.needsUpdate = true;
       geometry.attributes.aSize.needsUpdate = true;
 
-      let activeElectricSegments = 0;
-      for (const arc of electricArcs) {
-        arc.age += delta;
-        if (arc.age >= arc.life) continue;
+      if (useElectricity && electricGeometry) {
+        let activeElectricSegments = 0;
+        const electricPositions = electricGeometry.attributes.position.array;
+        const electricAlphas = electricGeometry.attributes.aAlpha.array;
 
-        const lifeProgress = arc.age / arc.life;
-        const alpha = arc.strength * (1 - lifeProgress) ** 1.5;
+        for (const arc of electricArcs) {
+          arc.age += delta;
+          if (arc.age >= arc.life) continue;
 
-        for (let index = 0; index < arc.points.length - 1; index += 1) {
-          if (activeElectricSegments >= MAX_ELECTRIC_SEGMENTS) break;
+          const lifeProgress = arc.age / arc.life;
+          const alpha = arc.strength * (1 - lifeProgress) ** 1.5;
 
-          const start = arc.points[index];
-          const end = arc.points[index + 1];
-          const vertexOffset = activeElectricSegments * 2;
-          const positionOffset = vertexOffset * 3;
-          const segmentAlpha = alpha * (0.7 + Math.random() * 0.3);
+          for (let index = 0; index < arc.points.length - 1; index += 1) {
+            if (activeElectricSegments >= MAX_ELECTRIC_SEGMENTS) break;
 
-          electricPositions[positionOffset] = start.x;
-          electricPositions[positionOffset + 1] = start.y;
-          electricPositions[positionOffset + 2] = 0.02;
-          electricPositions[positionOffset + 3] = end.x;
-          electricPositions[positionOffset + 4] = end.y;
-          electricPositions[positionOffset + 5] = 0.02;
-          electricAlphas[vertexOffset] = segmentAlpha;
-          electricAlphas[vertexOffset + 1] = segmentAlpha;
-          activeElectricSegments += 1;
+            const start = arc.points[index];
+            const end = arc.points[index + 1];
+            const vertexOffset = activeElectricSegments * 2;
+            const positionOffset = vertexOffset * 3;
+            const segmentAlpha = alpha * (0.7 + Math.random() * 0.3);
+
+            electricPositions[positionOffset] = start.x;
+            electricPositions[positionOffset + 1] = start.y;
+            electricPositions[positionOffset + 2] = 0.02;
+            electricPositions[positionOffset + 3] = end.x;
+            electricPositions[positionOffset + 4] = end.y;
+            electricPositions[positionOffset + 5] = 0.02;
+            electricAlphas[vertexOffset] = segmentAlpha;
+            electricAlphas[vertexOffset + 1] = segmentAlpha;
+            activeElectricSegments += 1;
+          }
         }
-      }
 
-      electricArcs.splice(
-        0,
-        electricArcs.length,
-        ...electricArcs.filter((arc) => arc.age < arc.life),
-      );
-      electricGeometry.setDrawRange(0, activeElectricSegments * 2);
-      electricGeometry.attributes.position.needsUpdate = true;
-      electricGeometry.attributes.aAlpha.needsUpdate = true;
+        electricArcs.splice(
+          0,
+          electricArcs.length,
+          ...electricArcs.filter((arc) => arc.age < arc.life),
+        );
+        electricGeometry.setDrawRange(0, activeElectricSegments * 2);
+        electricGeometry.attributes.position.needsUpdate = true;
+        electricGeometry.attributes.aAlpha.needsUpdate = true;
+      }
 
       renderer.render(scene, camera);
       animationFrame = requestAnimationFrame(render);
@@ -451,22 +488,26 @@ export default function ParticleTrail({
     resize();
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
-    window.addEventListener("pointerup", handlePointerUp, { passive: true });
-    window.addEventListener("pointercancel", handlePointerUp, { passive: true });
+    if (interactiveGesture) {
+      window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+      window.addEventListener("pointerup", handlePointerUp, { passive: true });
+      window.addEventListener("pointercancel", handlePointerUp, { passive: true });
+    }
     animationFrame = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("pointerup", handlePointerUp);
-      window.removeEventListener("pointercancel", handlePointerUp);
+      if (interactiveGesture) {
+        window.removeEventListener("pointerdown", handlePointerDown);
+        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointercancel", handlePointerUp);
+      }
       geometry.dispose();
       material.dispose();
-      electricGeometry.dispose();
-      electricMaterial.dispose();
+      electricGeometry?.dispose();
+      electricMaterial?.dispose();
       renderer.dispose();
     };
   }, [
@@ -475,6 +516,11 @@ export default function ParticleTrail({
     gestureSize,
     gestureSparks,
     gestureSpread,
+    interactiveGesture,
+    maxPixelRatio,
+    particleLimit,
+    powerPreference,
+    trailDensity,
   ]);
 
   return <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 z-[35] h-full w-full" aria-hidden="true" />;

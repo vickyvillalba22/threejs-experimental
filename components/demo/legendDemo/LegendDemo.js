@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
-import DemoContinueButton from "@/components/demo/DemoContinueButton";
+import DemoContinueButton from "@/components/demo/ui/DemoContinueButton";
 import SmokeReveal from "@/components/transitions/SmokeReveal";
 import LegendLiquidEffect from "@/components/demo/legendDemo/LegendLiquidEffect";
 

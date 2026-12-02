@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ParticleTrail from "@/components/ParticleTrail";
-import DemoIntro from "@/components/demo/DemoIntro";
+import DemoIntro from "@/components/demo/intro/DemoIntro";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
 import { playDemoSound } from "@/components/audio/DemoSoundEffects";
 
