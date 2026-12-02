@@ -9,7 +9,7 @@ import {
 import styles from "./DemoIntro.module.css";
 
 const INTRO_COPY =
-  "Bienvenido a Caraval, una feria itinerante llena de magia, dirigida por el misterioso Legend. Encuentra sus objetos más preciados, descubre su identidad y él te concederá un deseo.";
+  "Bienvenido a Caraval, una feria itinerante llena de magia, dirigida por el misterioso mago Legend. Encuentra sus objetos más preciados, descubre su identidad y él te concederá un deseo.";
 const TYPEWRITER_INTERVAL = 34;
 
 export default function DemoIntro({

@@ -156,6 +156,9 @@ export default function PreHub({
                 <span className={styles["prehub__fragment-copy"]}>
                   En Caraval las puertas no se abren por azar, sino con la intención sincera de hacia dónde quieres dirigirte.
                 </span>
+                <span className={styles["prehub__fragment-copy2"]}>
+                  Toca la llave para continuar
+                </span>
               </span>
             )
             : null

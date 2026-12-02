@@ -12,7 +12,7 @@ import TiendaScene from "@/components/chapters/tienda/TiendaScene";
 
 export default function TiendaDemo({
   title = "La Tienda de Ilusiones",
-  instructions = "1. Levanta el frasco.\n2. Haz clic en la máscara.",
+  instructions = "1. Levanta la campana de cristal.\n2. Haz clic en la máscara.",
   maskMeaning = "",
   onContinue,
 }) {
@@ -38,10 +38,10 @@ export default function TiendaDemo({
         <AnimatePresence mode="wait">
           {!isMaskRevealed && (
             <InterfaceReveal key="shop-instructions" delay={0.15}>
-              <h1 className="font-app-display text-4xl text-app-text sm:text-5xl">
+              <h1 className="font-app-display text-4xl text-app-text sm:text-7xl">
                 {title}
               </h1>
-              <p className="mt-4 whitespace-pre-line text-[24px] leading-relaxed text-app-muted">
+              <p className="mt-4 whitespace-pre-line text-[32px] leading-relaxed text-white">
                 {instructions}
               </p>
             </InterfaceReveal>
@@ -90,7 +90,7 @@ export default function TiendaDemo({
             delay={0.12}
             duration={1.45}
           >
-            <p className="text-[1.35rem] leading-relaxed text-app-text sm:text-[1.9rem]">
+            <p className="text-[1.35rem] leading-relaxed text-app-text sm:text-[2.5rem]">
               {maskMeaning}
             </p>
           </SmokeReveal>

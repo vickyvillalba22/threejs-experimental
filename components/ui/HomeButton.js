@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function HomeButton() {
+export default function HomeButton({ className = "" }) {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -15,7 +15,7 @@ export default function HomeButton() {
     <>
       <button
         type="button"
-        className="fixed bottom-4 right-4 z-[100] inline-flex size-11 items-center justify-center rounded-full border border-app-border bg-black/65 text-app-text shadow-[0_0_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-colors hover:border-app-accent hover:text-app-accent sm:bottom-6 sm:right-6"
+        className={`fixed bottom-4 right-4 z-[100] inline-flex size-11 items-center justify-center rounded-full border border-app-border bg-black/65 text-app-text shadow-[0_0_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-colors hover:border-app-accent hover:text-app-accent sm:bottom-6 sm:right-6 ${className}`}
         onClick={() => setIsModalOpen(true)}
         aria-label="Volver al inicio"
         title="Volver al inicio"

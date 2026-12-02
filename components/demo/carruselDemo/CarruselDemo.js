@@ -268,7 +268,7 @@ export default function CarruselDemo() {
         aria-live="polite"
         aria-label={`${foundCards} de 7 cartas encontradas`}
       >
-        <p className="mb-5 max-w-52 text-left text-[20px] leading-snug text-app-subtle sm:mb-8 sm:max-w-64 sm:text-[30px]">
+        <p className="mb-5 max-w-52 text-left text-[20px] leading-snug text-app-subtle sm:mb-8 sm:max-w-[8em] sm:text-[45px]">
           Juntá las cartas escondidas haciendo clic sobre ellas.
         </p>
         <motion.p
@@ -313,11 +313,11 @@ export default function CarruselDemo() {
               />
             )}
           </AnimatePresence>
-          <span className="relative z-[1]">{foundCards}</span>
-          <span className="relative z-[1] mx-2 text-app-subtle">/</span>
-          <span className="relative z-[1] text-2xl text-app-muted sm:text-[80px]">7</span>
+          <span className="relative z-1">{foundCards}</span>
+          <span className="relative z-1 mx-2 text-app-subtle">/</span>
+          <span className="relative z-1 text-2xl text-app-muted sm:text-[80px]">7</span>
         </motion.p>
-        <p className="mt-2 text-[1.5rem] text-app-subtle">
+        <p className="mt-2 text-[2rem] text-app-subtle">
           Cartas encontradas
         </p>
       </motion.div>
@@ -344,8 +344,8 @@ export default function CarruselDemo() {
         }
         aria-hidden="true"
       >
-        <span className="font-app-display text-base leading-tight sm:text-lg">
-          Puedes rotar
+        <span className="font-app-display text-base leading-tight sm:text-[30px]">
+          Prueba rotar
           <br />
           el carrusel!
         </span>

@@ -14,7 +14,7 @@ export const demoChapters = {
       "Una versión demo de la tienda de Caraval. Levanta el frasco para descubrir la máscara.",
     instructions: "1. Levanta el frasco.\n2. Haz clic en la máscara.",
     maskMeaning:
-      "Simboliza el anonimato absoluto, ocultando tanto el verdadero rostro de Legend como permitiendo a los invitados liberar sus deseos sin el juicio de los demás.",
+      "Oculta el verdadero rostro de Legend y permite a los invitados liberar sus deseos sin el juicio de los demás.",
     scene: "tienda",
   },
   carruselDemo: {
@@ -28,8 +28,11 @@ export const demoChapters = {
   legendDemo: {
     id: "legendDemo",
     title: "Legend",
-    description:
-      "El Gran Maestro de Caraval y soberano de la Isla de los Sueños. Este antiguo inmortal de especie humana domina el arte de la magia. Con una presencia cautivadora, teje ilusiones y desafía los límites entre el deseo y la realidad, liderando el espectáculo más deslumbrante y peligroso jamás concebido.",
+    description: [
+      "Gran Maestro de Caraval",
+      "Antiguo inmortal de especie humana que domina el arte de la magia y las ilusiones.",
+      "Con una presencia cautivadora, desafía los límites entre el deseo y la realidad, liderando el espectáculo más deslumbrante y peligroso jamás concebido.",
+    ],
     instructions: "La presentación de Legend está por comenzar.",
     scene: "legend",
   },

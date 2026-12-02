@@ -59,14 +59,21 @@ export default function LegendDemo({ title, description }) {
           >
             {title}
           </SmokeReveal>
-          <SmokeReveal
-            as="p"
-            className="mt-6 max-w-xl text-base leading-relaxed text-white/75 sm:text-[30px]"
-            delay={shouldReduceMotion ? 0 : 0.55}
-            duration={1.7}
+          <ul
+            className="mt-6 max-w-xl space-y-3 p-0 text-base leading-relaxed text-white/75 sm:text-[30px]"
+            style={{ listStyle: "none" }}
           >
-            {description}
-          </SmokeReveal>
+            {description.map((item, index) => (
+              <SmokeReveal
+                as="li"
+                key={item}
+                delay={shouldReduceMotion ? 0 : 0.55 + index * 2}
+                duration={1.7}
+              >
+                {item}
+              </SmokeReveal>
+            ))}
+          </ul>
         </section>
       )}
       {isImageLoaded && (

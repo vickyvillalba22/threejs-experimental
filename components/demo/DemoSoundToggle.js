@@ -7,8 +7,11 @@ import {
   subscribeToDemoSoundState,
 } from "@/components/audio/DemoSoundEffects";
 
-export default function DemoSoundToggle() {
+export default function DemoSoundToggle({ alignWithHomeButton = false }) {
   const [isEnabled, setIsEnabled] = useState(getDemoSoundEnabled());
+  const positionClass = alignWithHomeButton
+    ? "right-20 sm:right-20"
+    : "right-4 sm:right-6";
 
   useEffect(() => {
     return subscribeToDemoSoundState(setIsEnabled);
@@ -21,7 +24,7 @@ export default function DemoSoundToggle() {
   return (
     <button
       type="button"
-      className="fixed bottom-4 right-4 z-[110] flex size-11 items-center justify-center rounded-full border border-app-border bg-black/70 text-app-text shadow-[0_0_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-colors hover:border-app-accent hover:text-app-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent sm:bottom-6 sm:right-6"
+      className={`fixed bottom-4 ${positionClass} z-[110] flex size-11 items-center justify-center rounded-full border border-app-border bg-black/70 text-app-text shadow-[0_0_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition-colors hover:border-app-accent hover:text-app-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-app-accent sm:bottom-6`}
       onClick={handleToggle}
       aria-label={isEnabled ? "Silenciar sonido" : "Activar sonido"}
       aria-pressed={!isEnabled}

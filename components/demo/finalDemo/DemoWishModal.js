@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 const INTRO_FRAGMENTS = [
-  "En Caraval, los deseos no desaparecen.",
+  "Legend te ha concedido un deseo...",
+  "y en Caraval, éstos no desaparecen.",
   "Cada deseo encuentra un lugar en el cielo.",
   "Algunos ya brillan sobre ti.",
   "Ahora puedes dejar el tuyo.",
@@ -133,13 +134,15 @@ export default function DemoWishModal({
               ))}
             </div>
 
-            <button
-              type="button"
-              className="mt-9 border border-white/35 rounded-2xl px-5 py-3 text-[20px] font-bold tracking-[0.18em] text-white transition-colors hover:border-[#ffe7a1] hover:text-[#ffe7a1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe7a1]"
-              onClick={handleContinue}
-            >
-              {isLastFragment ? "CONTINUAR" : "SEGUIR"}
-            </button>
+            {isLastFragment && (
+              <button
+                type="button"
+                className="mt-9 border border-white/35 rounded-2xl px-5 py-3 text-[20px] font-bold tracking-[0.18em] text-white transition-colors hover:border-[#ffe7a1] hover:text-[#ffe7a1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffe7a1]"
+                onClick={handleContinue}
+              >
+                CONTINUAR
+              </button>
+            )}
           </>
         ) : (
           <form className="mt-8" onSubmit={handleSubmit}>
