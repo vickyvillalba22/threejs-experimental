@@ -13,6 +13,23 @@ const KEY_COLOR_RESTORE_DURATION = 500;
 const KEY_START_SCALE = 0.72;
 const KEY_ORIGIN_SCALE = 0.92;
 const KEY_CENTER_SCALE = 2.5;
+const KEY_MODEL_URL = "/models/main%20objects/magic_key.glb";
+
+let keyModelPromise = null;
+
+export function preloadKeyModel() {
+  if (!keyModelPromise) {
+    const loader = new GLTFLoader();
+    keyModelPromise = new Promise((resolve, reject) => {
+      loader.load(KEY_MODEL_URL, resolve, undefined, reject);
+    }).catch((error) => {
+      keyModelPromise = null;
+      throw error;
+    });
+  }
+
+  return keyModelPromise;
+}
 
 function createGlowTexture() {
   const canvas = document.createElement("canvas");
@@ -31,6 +48,7 @@ function createGlowTexture() {
 
 export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
   const canvasRef = useRef(null);
+  const buttonRef = useRef(null);
   const glowRef = useRef(false);
   const completeTimeoutRef = useRef(null);
   const onCompleteRef = useRef(onComplete);
@@ -38,7 +56,6 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
   const centerReachedRef = useRef(false);
   const hoverRef = useRef(false);
   const [isGlowing, setIsGlowing] = useState(false);
-  const [buttonPosition, setButtonPosition] = useState(null);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -48,20 +65,23 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
   const updateButtonPosition = useCallback((position) => {
     const canvas = canvasRef.current;
     const origin = originRef.current;
-    if (!canvas || !origin) return;
+    const button = buttonRef.current;
+    if (!canvas || !origin || !button) return;
 
-    if (position) {
-      setButtonPosition(position);
-      return;
-    }
+    const nextPosition = position || (() => {
+      const stage = canvas.parentElement;
+      const stageBounds = stage.getBoundingClientRect();
+      const originBounds = origin.getBoundingClientRect();
 
-    const stage = canvas.parentElement;
-    const stageBounds = stage.getBoundingClientRect();
-    const originBounds = origin.getBoundingClientRect();
-    setButtonPosition({
-      left: originBounds.left - stageBounds.left + originBounds.width / 2,
-      top: originBounds.top - stageBounds.top + originBounds.height / 2,
-    });
+      return {
+        left: originBounds.left - stageBounds.left + originBounds.width / 2,
+        top: originBounds.top - stageBounds.top + originBounds.height / 2,
+      };
+    })();
+
+    button.style.left = `${nextPosition.left}px`;
+    button.style.top = `${nextPosition.top}px`;
+    button.style.visibility = "visible";
   }, [originRef]);
 
   function handleKeyClick() {
@@ -81,8 +101,13 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
     camera.position.z = 10;
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const devicePixelRatio = window.devicePixelRatio || 1;
+    const renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: devicePixelRatio <= 1.25,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.className = styles["prehub-key-reveal__canvas"];
     canvas.style.display = "none";
@@ -105,55 +130,53 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
     halo.position.z = -0.18;
     halo.scale.set(3.9, 3.9, 1);
     keyGroup.add(halo);
-    const loader = new GLTFLoader();
     let isDisposed = false;
 
-    loader.load(
-      "/models/main%20objects/magic_key.glb",
-      (gltf) => {
-        if (isDisposed) return;
-        const model = gltf.scene;
-        model.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(model);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        model.position.sub(center);
-        const modelSize = Math.max(size.x, size.y, size.z);
-        model.scale.setScalar(4.1 / Math.max(modelSize, 0.001));
-        // The source model is rotated onto its side; keep its face toward the camera.
-        model.rotation.y = Math.PI / 2;
-         model.traverse((object) => {
-           if (!object.isMesh) return;
-           const sourceMaterial = Array.isArray(object.material)
-             ? object.material[0]
-             : object.material;
-           const material = new THREE.MeshPhysicalMaterial({
-             color: sourceMaterial.color?.clone() ?? new THREE.Color(0xffffff),
-             map: sourceMaterial.map ?? null,
-             emissive: sourceMaterial.emissive?.clone() ?? new THREE.Color(0xffffff),
-             emissiveMap: sourceMaterial.emissiveMap ?? null,
-             emissiveIntensity: 0.16,
-             metalness: 0.08,
-             metalnessMap: sourceMaterial.metalnessMap ?? null,
-             roughness: 0.08,
-             roughnessMap: sourceMaterial.roughnessMap ?? null,
-             normalMap: sourceMaterial.normalMap ?? null,
-             transmission: 0.86,
-             thickness: 0.35,
-             ior: 1.45,
-             transparent: true,
-             opacity: 0.62,
-             depthWrite: false,
-             side: THREE.DoubleSide,
-           });
-           material.userData.baseOpacity = sourceMaterial.opacity ?? 1;
-           material.userData.baseTransmission = sourceMaterial.transmission ?? 0;
-           material.onBeforeCompile = (shader) => {
-             shader.uniforms.uColorReveal = colorRevealUniform;
-             shader.fragmentShader = `
-               uniform float uColorReveal;
-               ${shader.fragmentShader}
-             `.replace(
+    preloadKeyModel().then((gltf) => {
+      if (isDisposed) return;
+      const model = gltf.scene.clone(true);
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      model.position.sub(center);
+      const modelSize = Math.max(size.x, size.y, size.z);
+      model.scale.setScalar(4.1 / Math.max(modelSize, 0.001));
+      // The source model is rotated onto its side; keep its face toward the camera.
+      model.rotation.y = Math.PI / 2;
+      model.traverse((object) => {
+        if (!object.isMesh) return;
+        object.geometry = object.geometry.clone();
+        const sourceMaterial = Array.isArray(object.material)
+          ? object.material[0]
+          : object.material;
+        const material = new THREE.MeshPhysicalMaterial({
+          color: sourceMaterial.color?.clone() ?? new THREE.Color(0xffffff),
+          map: sourceMaterial.map ?? null,
+          emissive: sourceMaterial.emissive?.clone() ?? new THREE.Color(0xffffff),
+          emissiveMap: sourceMaterial.emissiveMap ?? null,
+          emissiveIntensity: 0.16,
+          metalness: 0.08,
+          metalnessMap: sourceMaterial.metalnessMap ?? null,
+          roughness: 0.08,
+          roughnessMap: sourceMaterial.roughnessMap ?? null,
+          normalMap: sourceMaterial.normalMap ?? null,
+          transmission: 0.86,
+          thickness: 0.35,
+          ior: 1.45,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        material.userData.baseOpacity = sourceMaterial.opacity ?? 1;
+        material.userData.baseTransmission = sourceMaterial.transmission ?? 0;
+        material.onBeforeCompile = (shader) => {
+          shader.uniforms.uColorReveal = colorRevealUniform;
+          shader.fragmentShader = `
+                uniform float uColorReveal;
+                ${shader.fragmentShader}
+              `.replace(
                "#include <map_fragment>",
                `#include <map_fragment>
                diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, uColorReveal);`,
@@ -161,17 +184,17 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
                "#include <emissivemap_fragment>",
                `vec3 baseEmissiveRadiance = totalEmissiveRadiance;
                #include <emissivemap_fragment>
-               totalEmissiveRadiance = mix(baseEmissiveRadiance, totalEmissiveRadiance, uColorReveal);`,
-             );
-           };
-           keyMaterials.push(material);
-           object.material = material;
-        });
-        keyGroup.add(model);
-      },
-      undefined,
-      () => undefined,
-    );
+                totalEmissiveRadiance = mix(baseEmissiveRadiance, totalEmissiveRadiance, uColorReveal);`,
+              );
+        };
+        keyMaterials.push(material);
+        object.material = material;
+      });
+      keyGroup.add(model);
+      if (renderer.compileAsync) {
+        void renderer.compileAsync(scene, camera).catch(() => undefined);
+      }
+    }).catch(() => undefined);
 
     scene.add(new THREE.AmbientLight(0xffe8bd, 2.2));
     const keyLight = new THREE.PointLight(0xffffff, 24, 12);
@@ -241,16 +264,20 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
 
       hoverStrength += ((hoverRef.current ? 1 : 0) - hoverStrength) * 0.12;
 
+      if (!centerReachedRef.current) {
+        const screenProgress = travelEase;
+        updateButtonPosition({
+          left: originScreenPosition.left +
+            (centerScreenPosition.left - originScreenPosition.left) * screenProgress,
+          top: originScreenPosition.top +
+            (centerScreenPosition.top - originScreenPosition.top) * screenProgress,
+        });
+      }
+
       if (travelProgress >= 1 && !centerReachedRef.current) {
         centerReachedRef.current = true;
         onCenterReachedRef.current?.();
       }
-
-      const screenProgress = travelEase;
-      updateButtonPosition({
-        left: originScreenPosition.left + (centerScreenPosition.left - originScreenPosition.left) * screenProgress,
-        top: originScreenPosition.top + (centerScreenPosition.top - originScreenPosition.top) * screenProgress,
-      });
 
       keyGroup.position.y += Math.sin(timestamp * 0.0022) * 0.08;
       keyGroup.rotation.y = Math.sin(timestamp * 0.002) * hoverStrength * 0.16;
@@ -262,9 +289,9 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
         material.opacity = 0.62 + (material.userData.baseOpacity - 0.62) * colorRestoreEase;
         material.transmission = 0.86 + (material.userData.baseTransmission - 0.86) * colorRestoreEase;
       });
-       haloMaterial.opacity = glowRef.current ? 0.8 : 0.22 + pulse * 0.12 + hoverStrength * 0.28;
-       halo.scale.setScalar(glowRef.current ? 4.6 : 3.9 + pulse * 0.18 + hoverStrength * 0.65);
-       keyLight.intensity = glowRef.current ? 42 : 20 + pulse * 8 + hoverStrength * 10;
+      haloMaterial.opacity = glowRef.current ? 0.8 : 0.22 + pulse * 0.12 + hoverStrength * 0.28;
+      halo.scale.setScalar(glowRef.current ? 4.6 : 3.9 + pulse * 0.18 + hoverStrength * 0.65);
+      keyLight.intensity = glowRef.current ? 42 : 20 + pulse * 8 + hoverStrength * 10;
       renderer.render(scene, camera);
       animationFrame = window.requestAnimationFrame(animate);
     }
@@ -295,19 +322,18 @@ export default function KeyReveal({ originRef, onComplete, onCenterReached }) {
   return (
     <>
       <canvas ref={canvasRef} className={styles["prehub-key-reveal__canvas"]} aria-hidden="true" />
-      {buttonPosition && (
-        <button
-          type="button"
-          className={`${styles["prehub-key-reveal__button"]} ${isGlowing ? styles["is-glowing"] : ""}`}
-          style={{ left: buttonPosition.left, top: buttonPosition.top }}
-          onClick={handleKeyClick}
-          onPointerEnter={() => { hoverRef.current = true; }}
-          onPointerLeave={() => { hoverRef.current = false; }}
-          onFocus={() => { hoverRef.current = true; }}
-          onBlur={() => { hoverRef.current = false; }}
-          aria-label="Recoger la llave mágica"
-        />
-      )}
+      <button
+        ref={buttonRef}
+        type="button"
+        className={`${styles["prehub-key-reveal__button"]} ${isGlowing ? styles["is-glowing"] : ""}`}
+        style={{ visibility: "hidden" }}
+        onClick={handleKeyClick}
+        onPointerEnter={() => { hoverRef.current = true; }}
+        onPointerLeave={() => { hoverRef.current = false; }}
+        onFocus={() => { hoverRef.current = true; }}
+        onBlur={() => { hoverRef.current = false; }}
+        aria-label="Recoger la llave mágica"
+      />
     </>
   );
 }

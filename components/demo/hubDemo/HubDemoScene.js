@@ -9,17 +9,18 @@ const INSTRUCTION = "Mantén presionado el arco para descubrir lo que esconde.";
 const ROSE_DESCRIPTION =
   "La rosa representa una herida que Legend nunca pudo sanar, tómala para continuar.";
 
-export default function HubDemoScene({ onDemoPhaseChange }) {
+export default function HubDemoScene({ onDemoPhaseChange, onReady }) {
   const [isRoseRevealed, setIsRoseRevealed] = useState(false);
 
   return (
     <main
-      className="relative min-h-svh overflow-hidden bg-app-background text-app-text"
+      className="absolute inset-0 overflow-hidden bg-app-background text-app-text"
       onPointerDown={() => {
         void playDemoSound("magic");
       }}
     >
       <HubPortal3D
+        onReady={onReady}
         onDemoPhaseChange={(payload) => {
           if (payload?.phase === "rose-revealed") {
             setIsRoseRevealed(true);

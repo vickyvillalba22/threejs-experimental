@@ -5,7 +5,10 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const MODEL_URL = "/models/puerta-hub-1.glb";
+const ROSE_MODEL_URL = "/models/main%20objects/pride_rose.glb";
 const AWAKENING_DURATION = 2400;
+const PORTAL_ENTRY_DURATION = 1200;
+const PORTAL_ENTRY_START_SCALE = 0.84;
 const PORTAL_HORIZONTAL_OFFSET = -1;
 const PORTAL_VERTICAL_OFFSET = -0.55;
 const PORTAL_CAMERA_Y = 0.5;
@@ -25,12 +28,54 @@ const PORTAL_STONE_COLOR = "#a6a6a6";
 const PORTAL_EDGE_OPACITY = 0.45;
 const PORTAL_GLOW_BASE_INTENSITY = 0.3;
 const PORTAL_GLOW_CHARGE_INTENSITY = 2;
+const PORTAL_EFFECT_PLANE_SIZE = 10;
+const PORTAL_GLOW_RADIUS = 0.29;
+const PORTAL_GLOW_CORE_RADIUS = 0.012;
+const PORTAL_RING_MAX_RADIUS = 0.39;
+const PORTAL_RING_WIDTH = 0.026;
+const PORTAL_FLASH_RADIUS = 0.14;
+
+let hubAssetsPromise = null;
+
+function loadGLTF(loader, url) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, resolve, undefined, reject);
+  });
+}
+
+export function preloadHubAssets() {
+  if (!hubAssetsPromise) {
+    const loader = new GLTFLoader();
+    hubAssetsPromise = Promise.all([
+      loadGLTF(loader, MODEL_URL),
+      loadGLTF(loader, ROSE_MODEL_URL),
+    ]).catch((error) => {
+      hubAssetsPromise = null;
+      throw error;
+    });
+  }
+
+  return hubAssetsPromise;
+}
+
+function cloneSceneForUse(sourceScene) {
+  const scene = sourceScene.clone(true);
+
+  scene.traverse((object) => {
+    if (object.isMesh && object.geometry) {
+      object.geometry = object.geometry.clone();
+    }
+  });
+
+  return scene;
+}
 
 function createGlowMaterial() {
   return new THREE.ShaderMaterial({
     transparent: true,
     side: THREE.DoubleSide,
     depthWrite: false,
+    depthTest: false,
     blending: THREE.AdditiveBlending,
     uniforms: {
       color: { value: new THREE.Color("#f0f0f0") },
@@ -51,7 +96,7 @@ function createGlowMaterial() {
 
       void main() {
         float distanceFromCenter = distance(vUv, vec2(0.5));
-        float glow = smoothstep(0.5, 0.02, distanceFromCenter);
+        float glow = smoothstep(${PORTAL_GLOW_RADIUS}, ${PORTAL_GLOW_CORE_RADIUS}, distanceFromCenter);
         glow *= glow * 0.22 * intensity;
         gl_FragColor = vec4(color, glow);
       }
@@ -263,9 +308,9 @@ function createBurstMaterial() {
 
       void main() {
         float distanceFromCenter = distance(vUv, vec2(0.5));
-        float ringPosition = uProgress * 0.68;
-        float ring = 1.0 - smoothstep(0.0, 0.045, abs(distanceFromCenter - ringPosition));
-        float flash = 1.0 - smoothstep(0.0, 0.24, uProgress);
+        float ringPosition = uProgress * ${PORTAL_RING_MAX_RADIUS};
+        float ring = 1.0 - smoothstep(0.0, ${PORTAL_RING_WIDTH}, abs(distanceFromCenter - ringPosition));
+        float flash = 1.0 - smoothstep(0.0, ${PORTAL_FLASH_RADIUS}, uProgress);
         float alpha = (ring * (1.0 - uProgress) + flash * 0.16) * uOpacity;
         gl_FragColor = vec4(vec3(1.0), alpha);
       }
@@ -277,6 +322,7 @@ export default function HubPortal3D({
   onAwaken,
   onRoseRevealed,
   onDemoPhaseChange,
+  onReady,
 }) {
   const containerRef = useRef(null);
   const holdTimerRef = useRef(null);
@@ -287,6 +333,7 @@ export default function HubPortal3D({
   const onAwakenRef = useRef(onAwaken);
   const onRoseRevealedRef = useRef(onRoseRevealed);
   const onDemoPhaseChangeRef = useRef(onDemoPhaseChange);
+  const onReadyRef = useRef(onReady);
   const chargeTargetRef = useRef(0);
   const burstStartRef = useRef(null);
   const holdStartRef = useRef(null);
@@ -304,6 +351,10 @@ export default function HubPortal3D({
   useEffect(() => {
     onDemoPhaseChangeRef.current = onDemoPhaseChange;
   }, [onDemoPhaseChange]);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   function notifyDemoPhase(phase) {
     onDemoPhaseChangeRef.current?.({ phase });
@@ -355,8 +406,13 @@ export default function HubPortal3D({
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
     camera.position.set(0, PORTAL_CAMERA_Y, 9.2);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const devicePixelRatio = window.devicePixelRatio || 1;
+    const renderer = new THREE.WebGLRenderer({
+      antialias: devicePixelRatio <= 1.25,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.42;
@@ -372,6 +428,7 @@ export default function HubPortal3D({
         0,
       );
       portal.rotation.y = PORTAL_FACING_ROTATION_Y;
+      portal.scale.setScalar(PORTAL_ENTRY_START_SCALE);
       scene.add(portal);
 
     const ambientLight = new THREE.HemisphereLight("#eeeeee", "#111111", 2.7);
@@ -393,12 +450,18 @@ export default function HubPortal3D({
     frontLight.position.set(-2.8, 2.5, 2.8);
     scene.add(frontLight);
 
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.8), createGlowMaterial());
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(PORTAL_EFFECT_PLANE_SIZE, PORTAL_EFFECT_PLANE_SIZE),
+      createGlowMaterial(),
+    );
     const glowMaterial = glow.material;
      glow.position.set(0, PORTAL_COMPOSITION_CENTER_Y, -1.6);
     portal.add(glow);
 
-    const burst = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.8), createBurstMaterial());
+    const burst = new THREE.Mesh(
+      new THREE.PlaneGeometry(PORTAL_EFFECT_PLANE_SIZE, PORTAL_EFFECT_PLANE_SIZE),
+      createBurstMaterial(),
+    );
     const burstMaterial = burst.material;
      burst.position.set(0, PORTAL_COMPOSITION_CENTER_Y, 1.1);
     burst.renderOrder = 3;
@@ -450,6 +513,7 @@ export default function HubPortal3D({
     let edgeMaterials = [];
     let particleTime = 0;
     let chargeProgress = 0;
+    let entranceStartAt = null;
     let roseCenterStartAt = null;
     let roseFocusStartAt = null;
     let roseCenterStartPosition = null;
@@ -496,208 +560,214 @@ export default function HubPortal3D({
 
     renderer.domElement.addEventListener("pointerdown", handleCanvasPointerDown);
 
-    const loader = new GLTFLoader();
-    loader.load(
-      MODEL_URL,
-      (gltf) => {
-         if (disposed) return;
+    function setupPortalModel(gltf) {
+      model = cloneSceneForUse(gltf.scene);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const size = bounds.getSize(new THREE.Vector3());
+      // Dejamos aire alrededor del arco para que se lea completo en el hub.
+      const scale = PORTAL_DESIRED_HEIGHT / Math.max(size.y, 0.001);
 
-         model = gltf.scene;
-         const bounds = new THREE.Box3().setFromObject(model);
-        const center = bounds.getCenter(new THREE.Vector3());
-        const size = bounds.getSize(new THREE.Vector3());
-        // Dejamos aire alrededor del arco para que se lea completo en el hub.
-          const desiredHeight = PORTAL_DESIRED_HEIGHT;
-        const scale = desiredHeight / Math.max(size.y, 0.001);
+      model.position.sub(center);
+      model.scale.setScalar(scale);
+      // El modelo ya está centrado con respecto a su bounding box.
+      // Mantenerlo en 0 evita que la base del arco quede fuera del canvas.
+      model.position.y = 0;
 
-        model.position.sub(center);
-        model.scale.setScalar(scale);
-        // El modelo ya está centrado con respecto a su bounding box.
-        // Mantenerlo en 0 evita que la base del arco quede fuera del canvas.
-        model.position.y = 0;
+      model.traverse((object) => {
+        if (!object.isMesh) return;
 
-        model.traverse((object) => {
-          if (!object.isMesh) return;
+        object.castShadow = false;
+        object.receiveShadow = false;
+        object.material = object.material.clone();
 
-          object.castShadow = false;
-          object.receiveShadow = false;
-          object.material = object.material.clone();
+        // Conservamos la textura original de piedra, pero desaturamos su
+        // lectura desde el material para mantener el lenguaje monocromático.
+        object.material.color.set(PORTAL_STONE_COLOR);
+        object.material.metalness = 0.08;
+        object.material.roughness = 0.9;
+        object.material.emissive.set("#080808");
+        object.material.emissiveIntensity = 0.08;
+        if (object.material.map) {
+          object.material.map.colorSpace = THREE.SRGBColorSpace;
+          object.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        }
+        object.material.onBeforeCompile = (shader) => {
+          shader.uniforms.uBackgroundFocus = backgroundFocusUniform;
+          shader.fragmentShader = `
+            uniform float uBackgroundFocus;
+            ${shader.fragmentShader}
+          `.replace(
+            "#include <map_fragment>",
+            `#include <map_fragment>
+            float stoneLuminance = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            stoneLuminance = pow(max(stoneLuminance, 0.001), 0.72);
+            diffuseColor.rgb = vec3(stoneLuminance);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.10, 0.12), uBackgroundFocus * 0.62);`,
+          );
+        };
+        object.material.needsUpdate = true;
+      });
 
-          // Conservamos la textura original de piedra, pero desaturamos su
-          // lectura desde el material para mantener el lenguaje monocromático.
-           object.material.color.set(PORTAL_STONE_COLOR);
-          object.material.metalness = 0.08;
-          object.material.roughness = 0.9;
-          object.material.emissive.set("#080808");
-          object.material.emissiveIntensity = 0.08;
-          if (object.material.map) {
-            object.material.map.colorSpace = THREE.SRGBColorSpace;
-            object.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      portal.add(model);
+
+      const edgeModel = model.clone(true);
+      edgeModel.scale.multiplyScalar(1.012);
+      edgeModel.renderOrder = 2;
+      edgeMaterials = [];
+      edgeModel.traverse((object) => {
+        if (!object.isMesh) return;
+        object.geometry = object.geometry.clone();
+        object.material = createEdgeMaterial();
+        edgeMaterials.push(object.material);
+        object.renderOrder = 2;
+      });
+      portal.add(edgeModel);
+    }
+
+    function setupRoseModel(gltf) {
+      rose = cloneSceneForUse(gltf.scene);
+      const bounds = new THREE.Box3().setFromObject(rose);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const size = bounds.getSize(new THREE.Vector3());
+      const desiredHeight = 1.05 * PORTAL_SCALE_MULTIPLIER;
+
+      rose.position.sub(center);
+      roseScale = desiredHeight / Math.max(size.y, 0.001);
+      rose.scale.setScalar(roseScale);
+      rose.position.y = -0.08;
+      // La rosa debe quedar por delante de la piedra cuando empieza a aparecer.
+      rose.position.z = 1.2;
+      roseRevealMin = (bounds.min.y - center.y) * roseScale + rose.position.y;
+      roseRevealMax = (bounds.max.y - center.y) * roseScale + rose.position.y;
+
+      rose.traverse((object) => {
+        if (!object.isMesh) return;
+
+        object.castShadow = false;
+        object.receiveShadow = false;
+        object.renderOrder = 4;
+        const hasMaterialArray = Array.isArray(object.material);
+        const materials = hasMaterialArray
+          ? object.material.map((material) => material.clone())
+          : [object.material.clone()];
+        materials.forEach((material) => {
+          material.transparent = true;
+          material.opacity = 1;
+          material.depthWrite = false;
+          material.depthTest = false;
+          if (material.map) {
+            material.map.colorSpace = THREE.SRGBColorSpace;
+            material.map.needsUpdate = true;
           }
-          object.material.onBeforeCompile = (shader) => {
-            shader.uniforms.uBackgroundFocus = backgroundFocusUniform;
+
+          material.onBeforeCompile = (shader) => {
+            shader.uniforms.uRoseReveal = roseRevealUniform;
+            shader.uniforms.uRoseRevealMin = { value: roseRevealMin };
+            shader.uniforms.uRoseRevealMax = { value: roseRevealMax };
+            shader.uniforms.uRoseColorRecovery = roseColorRecoveryUniform;
+
+            shader.vertexShader = `
+              varying vec3 vRoseWorldPosition;
+              ${shader.vertexShader}
+            `.replace(
+              "#include <begin_vertex>",
+              `#include <begin_vertex>
+              vRoseWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+            );
             shader.fragmentShader = `
-              uniform float uBackgroundFocus;
+              uniform float uRoseReveal;
+              uniform float uRoseRevealMin;
+              uniform float uRoseRevealMax;
+              uniform float uRoseColorRecovery;
+              varying vec3 vRoseWorldPosition;
               ${shader.fragmentShader}
             `.replace(
-              "#include <map_fragment>",
-              `#include <map_fragment>
-              float stoneLuminance = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-              stoneLuminance = pow(max(stoneLuminance, 0.001), 0.72);
-              diffuseColor.rgb = vec3(stoneLuminance);
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.10, 0.12), uBackgroundFocus * 0.62);`,
+              "#include <opaque_fragment>",
+              `
+              float roseHeight = clamp(
+                (vRoseWorldPosition.y - uRoseRevealMin) / max(uRoseRevealMax - uRoseRevealMin, 0.001),
+                0.0,
+                1.0
+              );
+              float roseNoise = fract(sin(dot(vRoseWorldPosition * 8.0, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+              float roseFormation = roseHeight + (roseNoise - 0.5) * 0.18;
+              float roseThreshold = 1.12 - uRoseReveal * 1.12;
+              float roseVisibility = smoothstep(roseThreshold - 0.08, roseThreshold + 0.08, roseFormation);
+              float roseEdge = 1.0 - smoothstep(0.0, 0.13, abs(roseFormation - roseThreshold));
+              diffuseColor.a *= roseVisibility;
+              outgoingLight += vec3(1.0, 0.22, 0.32) * roseEdge * roseVisibility * 0.85;
+              outgoingLight *= mix(
+                ${ROSE_REVEAL_BRIGHTNESS.toFixed(2)},
+                1.0,
+                uRoseColorRecovery
+              );
+              #include <opaque_fragment>`,
             );
           };
-          object.material.needsUpdate = true;
+          material.needsUpdate = true;
         });
 
-        portal.add(model);
+        object.material = hasMaterialArray
+          ? materials
+          : materials[0];
+      });
 
-        const edgeModel = model.clone();
-        edgeModel.scale.multiplyScalar(1.012);
-        edgeModel.renderOrder = 2;
-        edgeMaterials = [];
-        edgeModel.traverse((object) => {
-          if (!object.isMesh) return;
-          object.material = createEdgeMaterial();
-          edgeMaterials.push(object.material);
-          object.renderOrder = 2;
-        });
-        portal.add(edgeModel);
-      },
-      undefined,
-      (error) => {
-        console.error("No se pudo cargar el portal del hub", error);
-      },
-    );
+      const diffuseTextureIndex =
+        gltf.parser.json.materials?.[0]?.extensions?.KHR_materials_pbrSpecularGlossiness
+          ?.diffuseTexture?.index;
 
-    loader.load(
-      "/models/main objects/pride_rose.glb",
-      (gltf) => {
-        if (disposed) return;
+      let diffuseMapPromise = Promise.resolve();
 
-        rose = gltf.scene;
-        const bounds = new THREE.Box3().setFromObject(rose);
-        const center = bounds.getCenter(new THREE.Vector3());
-        const size = bounds.getSize(new THREE.Vector3());
-         const desiredHeight = 1.05 * PORTAL_SCALE_MULTIPLIER;
+      if (diffuseTextureIndex !== undefined) {
+        diffuseMapPromise = gltf.parser.getDependency("texture", diffuseTextureIndex).then((diffuseMap) => {
+          if (disposed) return;
 
-        rose.position.sub(center);
-        roseScale = desiredHeight / Math.max(size.y, 0.001);
-        rose.scale.setScalar(roseScale);
-        rose.position.y = -0.08;
-        // La rosa debe quedar por delante de la piedra cuando empieza a aparecer.
-        rose.position.z = 1.2;
-        roseRevealMin = (bounds.min.y - center.y) * roseScale + rose.position.y;
-        roseRevealMax = (bounds.max.y - center.y) * roseScale + rose.position.y;
+          diffuseMap.colorSpace = THREE.SRGBColorSpace;
+          diffuseMap.needsUpdate = true;
 
-        rose.traverse((object) => {
-          if (!object.isMesh) return;
+          rose.traverse((object) => {
+            if (!object.isMesh) return;
 
-          object.castShadow = false;
-          object.receiveShadow = false;
-          object.renderOrder = 4;
-          const hasMaterialArray = Array.isArray(object.material);
-          const materials = hasMaterialArray
-            ? object.material.map((material) => material.clone())
-            : [object.material.clone()];
-          materials.forEach((material) => {
-            material.transparent = true;
-            material.opacity = 1;
-            material.depthWrite = false;
-            material.depthTest = false;
-            if (material.map) {
-              material.map.colorSpace = THREE.SRGBColorSpace;
-              material.map.needsUpdate = true;
-            }
+            const materials = Array.isArray(object.material)
+              ? object.material
+              : [object.material];
 
-            material.onBeforeCompile = (shader) => {
-              shader.uniforms.uRoseReveal = roseRevealUniform;
-              shader.uniforms.uRoseRevealMin = { value: roseRevealMin };
-              shader.uniforms.uRoseRevealMax = { value: roseRevealMax };
-              shader.uniforms.uRoseColorRecovery = roseColorRecoveryUniform;
-
-              shader.vertexShader = `
-                varying vec3 vRoseWorldPosition;
-                ${shader.vertexShader}
-              `.replace(
-                "#include <begin_vertex>",
-                `#include <begin_vertex>
-                vRoseWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
-              );
-              shader.fragmentShader = `
-                uniform float uRoseReveal;
-                uniform float uRoseRevealMin;
-                uniform float uRoseRevealMax;
-                uniform float uRoseColorRecovery;
-                varying vec3 vRoseWorldPosition;
-                ${shader.fragmentShader}
-              `.replace(
-                "#include <opaque_fragment>",
-                `
-                float roseHeight = clamp(
-                  (vRoseWorldPosition.y - uRoseRevealMin) / max(uRoseRevealMax - uRoseRevealMin, 0.001),
-                  0.0,
-                  1.0
-                );
-                float roseNoise = fract(sin(dot(vRoseWorldPosition * 8.0, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-                float roseFormation = roseHeight + (roseNoise - 0.5) * 0.18;
-                float roseThreshold = 1.12 - uRoseReveal * 1.12;
-                float roseVisibility = smoothstep(roseThreshold - 0.08, roseThreshold + 0.08, roseFormation);
-                float roseEdge = 1.0 - smoothstep(0.0, 0.13, abs(roseFormation - roseThreshold));
-                diffuseColor.a *= roseVisibility;
-                outgoingLight += vec3(1.0, 0.22, 0.32) * roseEdge * roseVisibility * 0.85;
-                outgoingLight *= mix(
-                  ${ROSE_REVEAL_BRIGHTNESS.toFixed(2)},
-                  1.0,
-                  uRoseColorRecovery
-                );
-                #include <opaque_fragment>`,
-              );
-            };
-            material.needsUpdate = true;
-          });
-
-          object.material = hasMaterialArray
-            ? materials
-            : materials[0];
-        });
-
-        const diffuseTextureIndex =
-          gltf.parser.json.materials?.[0]?.extensions?.KHR_materials_pbrSpecularGlossiness
-            ?.diffuseTexture?.index;
-
-        if (diffuseTextureIndex !== undefined) {
-          gltf.parser.getDependency("texture", diffuseTextureIndex).then((diffuseMap) => {
-            if (disposed) return;
-
-            diffuseMap.colorSpace = THREE.SRGBColorSpace;
-            diffuseMap.needsUpdate = true;
-
-            rose.traverse((object) => {
-              if (!object.isMesh) return;
-
-              const materials = Array.isArray(object.material)
-                ? object.material
-                : [object.material];
-
-              materials.forEach((material) => {
-                material.map = diffuseMap;
-                material.metalness = 0;
-                material.roughness = 1;
-                material.needsUpdate = true;
-              });
+            materials.forEach((material) => {
+              material.map = diffuseMap;
+              material.metalness = 0;
+              material.roughness = 1;
+              material.needsUpdate = true;
             });
           });
-        }
+        });
+      }
 
-        portal.add(rose);
-      },
-      undefined,
-      (error) => {
-        console.error("No se pudo cargar la rosa del hub", error);
-      },
-    );
+      portal.add(rose);
+      return diffuseMapPromise;
+    }
+
+    preloadHubAssets()
+      .then(([portalGltf, roseGltf]) => {
+        if (disposed) return;
+
+        setupPortalModel(portalGltf);
+        return Promise.resolve(setupRoseModel(roseGltf)).then(() => {
+          const compilePromise = renderer.compileAsync
+            ? renderer.compileAsync(scene, camera)
+            : Promise.resolve(renderer.compile(scene, camera));
+
+          return compilePromise;
+        });
+      })
+      .catch((error) => {
+        console.error("No se pudo preparar el portal del hub", error);
+      })
+      .finally(() => {
+        if (disposed) return;
+        entranceStartAt = performance.now();
+        onReadyRef.current?.();
+      });
 
     function resize() {
       const height = Math.max(container.clientHeight, 1);
@@ -712,16 +782,37 @@ export default function HubPortal3D({
 
     function animate() {
       animationFrame = window.requestAnimationFrame(animate);
+      const now = performance.now();
       particleTime += 0.008;
       chargeProgress += (chargeTargetRef.current - chargeProgress) * 0.075;
+      const entranceProgress = entranceStartAt === null
+        ? 0
+        : Math.min((now - entranceStartAt) / PORTAL_ENTRY_DURATION, 1);
+      const entranceEase = 1 - (1 - entranceProgress) ** 3;
+      const entranceActive = entranceStartAt !== null && entranceProgress < 1;
+      const entranceBurstProgress = entranceStartAt === null ? 0 : entranceProgress;
       const holdProgress = awakenedRef.current
         ? 1
         : holdStartRef.current === null
-          ? 0
-          : Math.min((performance.now() - holdStartRef.current) / AWAKENING_DURATION, 1);
+        ? 0
+        : Math.min((now - holdStartRef.current) / AWAKENING_DURATION, 1);
       const burstProgress = burstStartRef.current === null
         ? 0
-        : Math.min((performance.now() - burstStartRef.current) / 820, 1);
+        : Math.min((now - burstStartRef.current) / 820, 1);
+      const visibleBurstProgress = awakenedRef.current
+        ? burstProgress
+        : entranceBurstProgress;
+      const burstActive = awakenedRef.current
+        ? burstStartRef.current !== null
+        : entranceActive;
+
+      if (entranceStartAt !== null) {
+        portal.scale.setScalar(
+          PORTAL_ENTRY_START_SCALE +
+            (1 - PORTAL_ENTRY_START_SCALE) * entranceEase,
+        );
+      }
+
       // La rosa reserva su último tramo para sincronizarlo con el destello
       // que comienza cuando el arco termina de despertar.
       const roseProgress = awakenedRef.current
@@ -765,18 +856,23 @@ export default function HubPortal3D({
 
       farParticles.material.uniforms.uTime.value = particleTime;
       nearParticles.material.uniforms.uTime.value = particleTime + 1.8;
+      farParticles.material.uniforms.uOpacity.value = 0.42 * entranceEase;
+      nearParticles.material.uniforms.uOpacity.value = 0.78 * entranceEase;
       farParticles.material.uniforms.uCharge.value = chargeProgress;
       nearParticles.material.uniforms.uCharge.value = chargeProgress;
       farParticles.material.uniforms.uBurst.value = burstProgress;
       nearParticles.material.uniforms.uBurst.value = burstProgress;
       glowMaterial.uniforms.intensity.value =
         PORTAL_GLOW_BASE_INTENSITY +
-        chargeProgress * PORTAL_GLOW_CHARGE_INTENSITY;
-      burstMaterial.uniforms.uProgress.value = burstProgress;
-      burstMaterial.uniforms.uOpacity.value = burstProgress > 0 ? 1 : 0;
+        chargeProgress * PORTAL_GLOW_CHARGE_INTENSITY +
+        (entranceActive ? (1 - entranceProgress) * 1.4 : 0);
+      burstMaterial.uniforms.uProgress.value = visibleBurstProgress;
+      burstMaterial.uniforms.uOpacity.value = burstActive ? 1 : 0;
       edgeMaterials.forEach((material) => {
         material.uniforms.edgeOpacity.value =
-          (0.8 + chargeProgress * 0.8 + (1 - burstProgress) * 0.4) * (1 - roseFocusEase * 0.65);
+          (0.8 + chargeProgress * 0.8 + (1 - burstProgress) * 0.4) *
+          entranceEase *
+          (1 - roseFocusEase * 0.65);
       });
       fogBack.material.uniforms.uTime.value = particleTime;
       fogFront.material.uniforms.uTime.value = particleTime + 2.4;

@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import KeyReveal from "@/components/hub/KeyReveal";
+import KeyReveal, { preloadKeyModel } from "@/components/hub/KeyReveal";
 import MagicParticlesCanvas from "@/components/hub/MagicParticlesCanvas";
 import styles from "@/components/hub/PreHub.module.css";
 
@@ -116,6 +116,7 @@ export default function PreHub({
     setActiveDoor(door.id);
 
     if (door.effect === "correct") {
+      void preloadKeyModel().catch(() => undefined);
       setStatus("unlocking");
       timerRef.current = window.setTimeout(() => {
         onKeyFound?.();

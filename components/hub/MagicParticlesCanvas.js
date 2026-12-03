@@ -29,6 +29,24 @@ export default function MagicParticlesCanvas({ active, originRef }) {
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.globalCompositeOperation = "lighter";
 
+    const flashCanvas = document.createElement("canvas");
+    flashCanvas.width = 256;
+    flashCanvas.height = 256;
+    const flashContext = flashCanvas.getContext("2d");
+    const flashGradient = flashContext.createRadialGradient(
+      128,
+      128,
+      0,
+      128,
+      128,
+      128,
+    );
+    flashGradient.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    flashGradient.addColorStop(0.18, "rgba(255, 255, 255, 0.42)");
+    flashGradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+    flashContext.fillStyle = flashGradient;
+    flashContext.fillRect(0, 0, 256, 256);
+
     const particles = Array.from({ length: PARTICLE_COUNT }, (_, index) => {
       const angle = (Math.PI * 2 * index) / PARTICLE_COUNT + (Math.random() - 0.5) * 0.35;
       const speed = 1.2 + Math.random() * 5.2;
@@ -45,15 +63,22 @@ export default function MagicParticlesCanvas({ active, originRef }) {
         life: 0.7 + Math.random() * 0.3,
         delay: Math.random() * 0.16,
         brightness: 0.55 + Math.random() * 0.45,
+        isLargeSpark,
         trail: isLargeSpark || index % 5 === 0,
       };
     });
 
     let animationFrame;
     const startedAt = performance.now();
+    let previousTimestamp = startedAt;
 
     function draw(timestamp) {
       const elapsed = timestamp - startedAt;
+      const frameDelta = Math.min(
+        Math.max((timestamp - previousTimestamp) / 16.6667, 0),
+        2,
+      );
+      previousTimestamp = timestamp;
       const progress = Math.min(elapsed / EXPLOSION_DURATION, 1);
 
       context.clearRect(0, 0, canvasBounds.width, canvasBounds.height);
@@ -62,21 +87,15 @@ export default function MagicParticlesCanvas({ active, originRef }) {
       const flashAlpha = Math.max(0, 1 - flashProgress) * 0.75;
       if (flashAlpha > 0) {
         const flashRadius = 22 + flashProgress * 145;
-        const flash = context.createRadialGradient(
-          origin.x,
-          origin.y,
-          0,
-          origin.x,
-          origin.y,
-          flashRadius,
+        context.globalAlpha = flashAlpha;
+        context.drawImage(
+          flashCanvas,
+          origin.x - flashRadius,
+          origin.y - flashRadius,
+          flashRadius * 2,
+          flashRadius * 2,
         );
-        flash.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha})`);
-        flash.addColorStop(0.18, `rgba(255, 255, 255, ${flashAlpha * 0.42})`);
-        flash.addColorStop(1, "rgba(255, 255, 255, 0)");
-        context.fillStyle = flash;
-        context.beginPath();
-        context.arc(origin.x, origin.y, flashRadius, 0, Math.PI * 2);
-        context.fill();
+        context.globalAlpha = 1;
       }
 
       particles.forEach((particle) => {
@@ -90,15 +109,18 @@ export default function MagicParticlesCanvas({ active, originRef }) {
 
         particle.previousX = particle.x;
         particle.previousY = particle.y;
-        particle.x += particle.velocityX;
-        particle.y += particle.velocityY;
-        particle.velocityX *= 0.988;
-        particle.velocityY = particle.velocityY * 0.988 + 0.018;
+        particle.x += particle.velocityX * frameDelta;
+        particle.y += particle.velocityY * frameDelta;
+        const damping = 0.988 ** frameDelta;
+        particle.velocityX *= damping;
+        particle.velocityY = particle.velocityY * damping + 0.018 * frameDelta;
 
         context.globalAlpha = alpha;
         context.fillStyle = "#ffffff";
-        context.shadowColor = "rgba(255, 255, 255, 0.95)";
-        context.shadowBlur = particle.radius * 5;
+        context.shadowBlur = particle.isLargeSpark ? particle.radius * 5 : 0;
+        if (particle.isLargeSpark) {
+          context.shadowColor = "rgba(255, 255, 255, 0.95)";
+        }
 
         if (particle.trail) {
           context.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.55})`;
