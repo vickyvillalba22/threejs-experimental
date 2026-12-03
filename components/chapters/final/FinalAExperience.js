@@ -17,6 +17,7 @@ export default function FinalAExperience({ title, description, instructions }) {
     saveWish,
     wish,
     wishes,
+    wishesReady,
   } = useProgress();
   const [value, setValue] = useState(wish || "");
   const [isSaved, setIsSaved] = useState(Boolean(wish));
@@ -65,6 +66,7 @@ export default function FinalAExperience({ title, description, instructions }) {
         <>
           <FinalAScene
             wishes={wishes}
+            wishesReady={wishesReady}
             onReady={() => setIsSceneReady(true)}
             onWishesReady={() => {
               if (hasSubmittedWishRef.current) {

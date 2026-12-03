@@ -23,12 +23,14 @@ function disposeObject(object) {
 
 export default function FinalAScene({
   wishes = [],
+  wishesReady = true,
   onReady,
   onWishesReady,
   wishZoneBounds,
 }) {
   const containerRef = useRef(null);
   const wishesRef = useRef(wishes);
+  const wishesReadyRef = useRef(wishesReady);
   const onReadyRef = useRef(onReady);
   const onWishesReadyRef = useRef(onWishesReady);
   const wishRevealReportedRef = useRef(false);
@@ -37,6 +39,10 @@ export default function FinalAScene({
   useEffect(() => {
     wishesRef.current = wishes;
   }, [wishes]);
+
+  useEffect(() => {
+    wishesReadyRef.current = wishesReady;
+  }, [wishesReady]);
 
   useEffect(() => {
     onReadyRef.current = onReady;
@@ -61,6 +67,7 @@ export default function FinalAScene({
       syncWishStars,
       updateWishStars,
       arrivalPulseTexture,
+      burstTexture,
     } = createEffects(world, { wishZone: wishZoneBounds });
     const camera = createCamera();
 
@@ -89,9 +96,12 @@ export default function FinalAScene({
 
     function animate() {
       animationFrameId = window.requestAnimationFrame(animate);
-      const wishesChanged = syncWishStars(wishesRef.current);
-      if (wishesChanged) wishRevealReportedRef.current = false;
-      const areWishesReady = updateWishStars(clock.getElapsedTime());
+      let areWishesReady = false;
+      if (wishesReadyRef.current) {
+        const wishesChanged = syncWishStars(wishesRef.current);
+        if (wishesChanged) wishRevealReportedRef.current = false;
+        areWishesReady = updateWishStars(clock.getElapsedTime());
+      }
 
       if (areWishesReady && !wishRevealReportedRef.current) {
         wishRevealReportedRef.current = true;
@@ -161,6 +171,7 @@ export default function FinalAScene({
       balcony.userData.dracoLoader?.dispose();
       wishStarTexture?.dispose();
       arrivalPulseTexture?.dispose();
+      burstTexture?.dispose();
       disposeObject(scene);
       renderer.dispose();
       renderer.domElement.remove();
@@ -174,10 +185,10 @@ export default function FinalAScene({
           className="pointer-events-none absolute z-10 max-w-xs -translate-x-1/2 -translate-y-full border border-white/20 bg-black/75 px-3 py-2 text-center text-xs text-white shadow-[0_0_20px_rgba(255,220,140,0.18)] backdrop-blur-sm"
           style={{ left: hoveredWish.x, top: hoveredWish.y - 12 }}
         >
-          <p className="text-[0.6rem] uppercase tracking-[0.14em] text-white/60">
+          <p className="text-[1rem] uppercase tracking-[0.14em] text-white/60">
             Deseo de otra persona
           </p>
-          <p className="mt-1">{hoveredWish.text}</p>
+          <p className="mt-1 text-[1.5rem]">{hoveredWish.text}</p>
         </div>
       )}
     </div>

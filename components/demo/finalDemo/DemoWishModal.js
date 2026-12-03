@@ -145,7 +145,19 @@ export default function DemoWishModal({
             )}
           </>
         ) : (
-          <form className="mt-8" onSubmit={handleSubmit}>
+          <motion.form
+            className="mt-8"
+            onSubmit={handleSubmit}
+            initial={{
+              opacity: 0,
+              y: shouldReduceMotion ? 0 : 14,
+            }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.65,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+          >
             <label
               className="block font-app-display text-3xl leading-tight text-white sm:text-[4em]"
               htmlFor="demo-wish"
@@ -181,7 +193,7 @@ export default function DemoWishModal({
             >
               {isSaving ? "GUARDANDO…" : "ENTREGAR EL DESEO"}
             </button>
-          </form>
+          </motion.form>
         )}
       </section>
     </motion.div>

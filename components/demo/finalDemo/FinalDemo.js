@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import FinalAScene from "@/components/chapters/final/FinalAScene";
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
 import DemoWishModal from "@/components/demo/finalDemo/DemoWishModal";
@@ -29,6 +30,7 @@ export default function FinalDemo() {
   const [isWishAnimationComplete, setIsWishAnimationComplete] = useState(false);
   const [secondsToHome, setSecondsToHome] = useState(AUTO_RETURN_SECONDS);
   const hasSubmittedWishRef = useRef(false);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!isSceneReady || !ready || hasSubmittedWish) {
@@ -64,6 +66,7 @@ export default function FinalDemo() {
     <main className="relative min-h-svh overflow-hidden bg-[#070914]">
       <FinalAScene
         wishes={wishes}
+        wishesReady={ready}
         wishZoneBounds={DEMO_WISH_ZONE_BOUNDS}
         onReady={() => {
           setIsSceneReady(true);
@@ -86,14 +89,23 @@ export default function FinalDemo() {
         />
       )}
       {hasSubmittedWish && (
-        <section
-          className="pointer-events-none fixed inset-x-0 bottom-70 z-20 flex justify-center px-6 text-center"
+        <motion.section
+          className="pointer-events-none fixed inset-x-0 bottom-35 z-20 flex justify-center px-6 text-center"
           aria-live="polite"
+          initial={{
+            opacity: 0,
+            y: shouldReduceMotion ? 0 : 14,
+          }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: shouldReduceMotion ? 0 : 0.65,
+            ease: [0.16, 1, 0.3, 1],
+          }}
         >
-          <p className="max-w-xl font-app-display text-2xl leading-tight text-white drop-shadow-[0_0_18px_rgba(255,224,130,0.45)] sm:text-4xl">
+          <p className="w-full font-app-display text-2xl leading-tight text-white drop-shadow-[0_0_18px_rgba(255,224,130,0.45)] sm:text-6xl">
             Tu deseo ha sido recibido por el cielo.
           </p>
-        </section>
+        </motion.section>
       )}
       {hasSubmittedWish && isWishAnimationComplete && (
         <button

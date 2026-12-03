@@ -168,6 +168,7 @@ function useProgressState() {
   const fragmentsRef = useRef([]);
   const pendingWishRef = useRef(null);
   const [ready, setReady] = useState(false);
+  const [wishesReady, setWishesReady] = useState(false);
   const [syncState, setSyncState] = useState("local");
   const [remoteUser, setRemoteUser] = useState(null);
   const remoteUserRef = useRef(null);
@@ -191,6 +192,9 @@ function useProgressState() {
       setWishes(localWishes);
       saveLocal(localProgress);
       setReady(true);
+      if (!hasFirebaseConfig || !PROGRESS_PERSISTENCE_ENABLED) {
+        setWishesReady(true);
+      }
     }, 0);
 
     if (!hasFirebaseConfig || !PROGRESS_PERSISTENCE_ENABLED) {
@@ -211,6 +215,7 @@ function useProgressState() {
           console.warn("No se pudo iniciar la sesion anonima.", error);
           setAuthError(error.code || "auth/anonymous-sign-in-failed");
           setSyncState("local");
+          setWishesReady(true);
         }
         return;
       }
@@ -264,6 +269,7 @@ function useProgressState() {
         setAuthUser(user);
         setAuthError(error.code || "firestore/sync-failed");
         setSyncState("local");
+        setWishesReady(true);
       }
     });
 
@@ -422,9 +428,11 @@ function useProgressState() {
             })
             .filter((wishDocument) => wishDocument.text),
         );
+        setWishesReady(true);
       },
       (error) => {
         console.warn("No se pudieron cargar los deseos del cielo.", error);
+        setWishesReady(true);
       },
     );
 
@@ -556,6 +564,7 @@ function useProgressState() {
     collectedArtifacts,
     firebaseConfigured: hasFirebaseConfig,
     ready,
+    wishesReady,
     reset,
     signInWithGoogle,
     submitEmail,

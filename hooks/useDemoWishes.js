@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import {
   addDoc,
@@ -26,7 +26,6 @@ function createLocalWish(text) {
 export function useDemoWishes(setWishes) {
   const [ready, setReady] = useState(!hasFirebaseConfig);
   const [isSaving, setIsSaving] = useState(false);
-  const pendingWishesRef = useRef(new Map());
 
   useEffect(() => {
     if (!hasFirebaseConfig) {
@@ -70,10 +69,7 @@ export function useDemoWishes(setWishes) {
             .sort((firstWish, secondWish) => secondWish.createdAt - firstWish.createdAt)
             .map(({ createdAt, ...wish }) => wish);
 
-          setWishes([
-            ...remoteWishes,
-            ...pendingWishesRef.current.values(),
-          ]);
+          setWishes(remoteWishes);
           setReady(true);
         },
         (error) => {
@@ -110,19 +106,13 @@ export function useDemoWishes(setWishes) {
     if (!text) return false;
 
     const localWish = createLocalWish(text);
-    pendingWishesRef.current.set(localWish.id, localWish);
-    setWishes((currentWishes) => {
-      return [...currentWishes, localWish];
-    });
 
     if (!hasFirebaseConfig) {
-      pendingWishesRef.current.delete(localWish.id);
       return false;
     }
 
     const services = getFirebaseServices();
     if (!services) {
-      pendingWishesRef.current.delete(localWish.id);
       return false;
     }
 
@@ -132,11 +122,10 @@ export function useDemoWishes(setWishes) {
       try {
         const user = services.auth.currentUser;
         if (!user) {
-          pendingWishesRef.current.delete(localWish.id);
           return;
         }
 
-        await addDoc(
+        const wishDocument = await addDoc(
           collection(services.db, DEMO_WISHES_COLLECTION),
           {
             text,
@@ -150,7 +139,6 @@ export function useDemoWishes(setWishes) {
           id: wishDocument.id,
           text,
         };
-        pendingWishesRef.current.delete(localWish.id);
         setWishes((currentWishes) => {
           const nextWishes = currentWishes
             .filter(
