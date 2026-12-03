@@ -284,7 +284,7 @@ export default function DemoHatReveal({
   return (
     <div
       ref={containerRef}
-      className={`absolute inset-0 z-[4] ${
+      className={`absolute inset-0 z-4 ${
         interactionEnabled ? "pointer-events-auto" : "pointer-events-none"
       }`}
       aria-label="Sombrero de copa entrando en la escena"

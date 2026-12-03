@@ -292,7 +292,7 @@ export default function CarruselDemo() {
                       "0 0 0 rgba(255, 210, 132, 0)",
                     ],
                   }
-              : { color: "inherit", textShadow: "0 0 0 rgba(255, 210, 132, 0)" }
+              : { color: "#ededed", textShadow: "0 0 0 rgba(255, 210, 132, 0)" }
           }
           transition={
             phase === "completion" && !shouldReduceMotion
