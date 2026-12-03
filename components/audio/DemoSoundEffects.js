@@ -14,6 +14,27 @@ export const DEMO_SOUND_EFFECTS = Object.freeze({
   water: `${SOUND_EFFECTS_DIRECTORY}/water.mp3`,
 });
 
+// Volumen base de cada efecto. Los valores van de 0 (silencio) a 1 (máximo).
+// Si necesitás ajustar un sonido, hacelo acá en lugar de buscar sus usos.
+export const DEMO_SOUND_VOLUMES = Object.freeze({
+  cards: 0.55,
+  carrusel: 0.25,
+  fire: 0.55,
+  glass: 0.55,
+  magic: 0.45,
+  reveal: 0.55,
+  shush: 0.60,
+  typewriter: 0.55,
+  water: 0.55,
+});
+
+// Volumen base de las pistas de música utilizadas por la experiencia.
+export const DEMO_MUSIC_VOLUMES = Object.freeze({
+  ambient: 0.18,
+  final: 0.35,
+  official: 0.35,
+});
+
 const audioPools = new Map();
 const directionalBufferCache = new Map();
 const directionalControllers = new Set();
@@ -55,6 +76,14 @@ function resolveSoundSource(sound) {
     DEMO_SOUND_EFFECTS[sound] ||
     (sound.startsWith("/") ? sound : null)
   );
+}
+
+export function getDemoSoundVolume(sound) {
+  const configuredVolume = DEMO_SOUND_VOLUMES[sound];
+
+  return Number.isFinite(configuredVolume)
+    ? configuredVolume
+    : DEFAULT_VOLUME;
 }
 
 function createReversedBuffer(context, buffer) {
@@ -247,7 +276,7 @@ export function createDemoSoundDirectionController(
     fadeIn = 1200,
     fadeOut = 900,
     playbackRate = 1,
-    volume = DEFAULT_VOLUME,
+    volume,
   } = {},
 ) {
   const source = resolveSoundSource(sound);
@@ -263,7 +292,10 @@ export function createDemoSoundDirectionController(
     };
   }
 
-  const safeVolume = clamp(Number(volume) || 0, 0, 1);
+  const requestedVolume = Number(volume);
+  let controllerVolume = Number.isFinite(requestedVolume)
+    ? clamp(requestedVolume, 0, 1)
+    : getDemoSoundVolume(sound);
   const safePlaybackRate = clamp(Number(playbackRate) || 1, 0.25, 4);
   const safeFadeIn = normalizeFadeDuration(fadeIn);
   const safeFadeOut = normalizeFadeDuration(fadeOut);
@@ -303,7 +335,7 @@ export function createDemoSoundDirectionController(
   }
 
   function getTargetVolume() {
-    return isEnabled ? clamp(safeVolume * masterVolume, 0, 1) : 0;
+    return isEnabled ? clamp(controllerVolume * masterVolume, 0, 1) : 0;
   }
 
   function fadeMasterGain(targetVolume, duration) {
@@ -465,12 +497,10 @@ export function createDemoSoundDirectionController(
 
   function setVolume(nextVolume) {
     const normalizedVolume = clamp(Number(nextVolume) || 0, 0, 1);
+    controllerVolume = normalizedVolume;
     if (!masterGain) return;
 
-    fadeMasterGain(
-      isEnabled ? normalizedVolume * masterVolume : 0,
-      20,
-    );
+    fadeMasterGain(getTargetVolume(), 20);
   }
 
   function stop() {
@@ -492,11 +522,11 @@ export function createDemoSoundDirectionController(
       );
       sourceToStop.sourceGain.gain.linearRampToValueAtTime(
         0,
-        now + Math.min(duration, 80) / 1000,
+        now + duration / 1000,
       );
       stopSource(
         sourceToStop,
-        now + Math.max(Math.min(duration, 80), 25) / 1000,
+        now + Math.max(duration, 25) / 1000,
       );
     }
 
@@ -593,7 +623,7 @@ export function playDemoSound(sound, options = {}) {
   const requestedVolume = Number(options.volume);
   const volume = Number.isFinite(requestedVolume)
     ? clamp(requestedVolume, 0, 1)
-    : DEFAULT_VOLUME;
+    : getDemoSoundVolume(sound);
 
   record.audio.pause();
   cancelAudioFade(record);

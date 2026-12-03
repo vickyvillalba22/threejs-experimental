@@ -2,6 +2,7 @@ import "./globals.css";
 import { Darker_Grotesque, Imbue } from "next/font/google";
 import MagicCursor from "@/components/ui/MagicCursor";
 import ProgressExperience from "@/components/ProgressExperience";
+import DemoFinalMusic from "@/components/demo/DemoFinalMusic";
 
 const imbue = Imbue({
   subsets: ["latin"],
@@ -28,6 +29,7 @@ export default function RootLayout({ children }) {
     <html lang="es" className={`${imbue.variable} ${darkerGrotesque.variable}`}>
       <body>
         <ProgressExperience>{children}</ProgressExperience>
+        <DemoFinalMusic />
         <MagicCursor />
       </body>
     </html>

@@ -7,12 +7,17 @@ export default function DemoContinueButton({
   children = "CONTINUAR",
   delay = 0,
   onClick,
+  disabled = false,
+  containerClassName = "pointer-events-auto relative size-72",
+  containerMotionProps = {},
+  portalMotionProps = {},
+  buttonMotionProps = {},
 }) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <motion.div
-      className="pointer-events-auto relative size-72"
+      className={containerClassName}
       initial={{ opacity: 0, scale: 0.72 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{
@@ -20,6 +25,7 @@ export default function DemoContinueButton({
         delay: shouldReduceMotion ? 0 : delay,
         ease: [0.16, 1, 0.3, 1],
       }}
+      {...containerMotionProps}
     >
       <motion.span
         className={styles.portal}
@@ -34,10 +40,17 @@ export default function DemoContinueButton({
                 repeat: Infinity,
               }
         }
+        {...portalMotionProps}
       />
-      <button type="button" className={styles.startButton} onClick={onClick}>
+      <motion.button
+        type="button"
+        className={styles.startButton}
+        disabled={disabled}
+        onClick={onClick}
+        {...buttonMotionProps}
+      >
         {children}
-      </button>
+      </motion.button>
     </motion.div>
   );
 }

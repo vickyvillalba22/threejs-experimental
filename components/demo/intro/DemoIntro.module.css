@@ -59,7 +59,7 @@
   position: relative;
   margin: 40px;
   z-index: 1;
-  width: 40%;
+  width: 45%;
   text-align: center;
   will-change: opacity, transform, filter;
 }
@@ -68,7 +68,7 @@
   margin: 0;
   color: var(--color-text);
   text-align: left;
-  font-size: 3rem;
+  font-size: 4rem;
   font-weight: 200;
   line-height: 1.18;
   text-shadow: 0 0 22px rgba(255, 255, 255, 0.16);
@@ -100,7 +100,7 @@
   color: var(--color-text);
   cursor: pointer;
   font-family: var(--font-secondary), Arial, Helvetica, sans-serif;
-  font-size: 1rem;
+  font-size: 1.3rem;
   letter-spacing: 0.22em;
   padding: 0.6rem 1.8rem;
   transition:

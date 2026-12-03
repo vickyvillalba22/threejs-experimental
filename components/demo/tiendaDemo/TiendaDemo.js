@@ -51,7 +51,7 @@ export default function TiendaDemo({
 
       <TiendaScene
         onBottleLift={() => {
-          void playDemoSound("shush", { volume: 1 });
+          void playDemoSound("shush");
         }}
         onMaskRevealStart={() => {
           void playDemoSound("reveal");

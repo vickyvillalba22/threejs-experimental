@@ -14,6 +14,8 @@ import DemoCardBurst from "@/components/demo/carruselDemo/DemoCardBurst";
 import DemoHatReveal from "@/components/demo/carruselDemo/DemoHatReveal";
 import SmokeReveal from "@/components/transitions/SmokeReveal";
 
+const CAROUSEL_FADE_OUT = 1400;
+
 const MAGIC_SPARKLES = [
   { left: "13%", top: "34%", x: -34, y: -42, delay: 0 },
   { left: "24%", top: "68%", x: -18, y: 36, delay: 0.08 },
@@ -50,9 +52,8 @@ export default function CarruselDemo() {
   useEffect(() => {
     const carouselSound = createDemoSoundDirectionController("carrusel", {
       fadeIn: 1200,
-      fadeOut: 900,
+      fadeOut: CAROUSEL_FADE_OUT,
       playbackRate: 1,
-      volume: 0.35,
     });
     carouselSoundRef.current = carouselSound;
     void carouselSound.start();
@@ -60,7 +61,10 @@ export default function CarruselDemo() {
     return () => {
       carouselSound.stop();
       stopDemoSound("cards", { fadeOut: 300 });
-      window.setTimeout(() => carouselSound.dispose(), 1000);
+      window.setTimeout(
+        () => carouselSound.dispose(),
+        CAROUSEL_FADE_OUT + 100,
+      );
       carouselSoundRef.current = null;
     };
   }, []);
@@ -82,7 +86,6 @@ export default function CarruselDemo() {
   function handleCardsBurstStart() {
     void playDemoSound("cards", {
       loop: true,
-      volume: 0.55,
     });
   }
 
@@ -109,7 +112,7 @@ export default function CarruselDemo() {
     const counterBounds = counterRef.current?.getBoundingClientRect();
     if (!counterBounds) return;
 
-    void playDemoSound("shush", { volume: 1 });
+    void playDemoSound("shush");
 
     const flyingCard = {
       id: `${value}-${Date.now()}`,

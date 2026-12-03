@@ -2,15 +2,49 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  DEMO_MUSIC_VOLUMES,
   getDemoSoundEnabled,
   subscribeToDemoSoundState,
 } from "@/components/audio/DemoSoundEffects";
 
-const DEFAULT_VOLUME = 0.35;
+const DEFAULT_VOLUME = DEMO_MUSIC_VOLUMES.official;
 const DEFAULT_FADE_DURATION = 2400;
 
 function clampVolume(value) {
   return Math.min(1, Math.max(0, value));
+}
+
+function releasePlayers(players) {
+  players.forEach((player) => {
+    player.pause();
+    player.currentTime = 0;
+    player.volume = 0;
+    player.removeAttribute("src");
+    player.load();
+  });
+}
+
+function fadeOutPlayers(players, duration) {
+  const startingVolumes = players.map((player) => player.volume);
+  const startedAt = performance.now();
+  const fadeDuration = Math.max(1, duration);
+
+  function fadeOut(now) {
+    const progress = clampVolume((now - startedAt) / fadeDuration);
+
+    players.forEach((player, index) => {
+      player.volume = clampVolume(startingVolumes[index] * (1 - progress));
+    });
+
+    if (progress < 1) {
+      window.requestAnimationFrame(fadeOut);
+      return;
+    }
+
+    releasePlayers(players);
+  }
+
+  window.requestAnimationFrame(fadeOut);
 }
 
 /**
@@ -35,12 +69,17 @@ export default function AmbientMusic({
   const pendingSrcRef = useRef(null);
   const hasUserInteractedRef = useRef(false);
   const transitionToRef = useRef(null);
+  const fadeDurationRef = useRef(fadeDuration);
   const volumeRef = useRef(initialVolume);
   const isMutedRef = useRef(false);
   const isSoundEnabledRef = useRef(getDemoSoundEnabled());
   const [isSoundEnabled, setIsSoundEnabled] = useState(
     getDemoSoundEnabled(),
   );
+
+  useEffect(() => {
+    fadeDurationRef.current = fadeDuration;
+  }, [fadeDuration]);
 
   useEffect(() => {
     const players = [new Audio(), new Audio()];
@@ -77,11 +116,15 @@ export default function AmbientMusic({
         window.cancelAnimationFrame(animationFrameRef.current);
       }
 
-      players.forEach((player) => {
-        player.pause();
-        player.removeAttribute("src");
-        player.load();
-      });
+      const hasPlayingAudio = players.some(
+        (player) => !player.paused && player.volume > 0,
+      );
+
+      if (hasPlayingAudio) {
+        fadeOutPlayers(players, fadeDurationRef.current);
+      } else {
+        releasePlayers(players);
+      }
 
       playersRef.current = [];
     };

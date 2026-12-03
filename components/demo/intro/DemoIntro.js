@@ -6,6 +6,7 @@ import {
   playDemoSound,
   stopDemoSound,
 } from "@/components/audio/DemoSoundEffects";
+import DemoContinueButton from "@/components/demo/ui/DemoContinueButton";
 import styles from "./DemoIntro.module.css";
 
 const INTRO_COPY =
@@ -112,36 +113,35 @@ export default function DemoIntro({
       }}
       style={{ pointerEvents: shouldExit ? "none" : undefined }}
     >
-      <motion.div
-        animate={
-          shouldExit ? "exit" : isCopyComplete ? "visible" : "hidden"
-        }
-        className={styles.portalStage}
-        variants={{
-          hidden: { opacity: 0, scale: 0.82 },
-          visible: {
-            opacity: 1,
-            scale: 1,
-            transition: {
-              delay: reducedMotion ? 0 : 0.15,
-              duration: reducedMotion ? 0 : 0.8,
-              ease: [0.16, 1, 0.3, 1],
+        <DemoContinueButton
+          containerClassName={styles.portalStage}
+          containerMotionProps={{
+            animate: shouldExit ? "exit" : isCopyComplete ? "visible" : "hidden",
+            initial: { opacity: 0, scale: 0.82 },
+            variants: {
+              hidden: { opacity: 0, scale: 0.82 },
+              visible: {
+                opacity: 1,
+                scale: 1,
+                transition: {
+                  delay: reducedMotion ? 0 : 0.15,
+                  duration: reducedMotion ? 0 : 0.8,
+                  ease: [0.16, 1, 0.3, 1],
+                },
+              },
+              exit: {
+                opacity: 0,
+                scale: 1.28,
+                filter: "blur(12px)",
+                transition: {
+                  duration: reducedMotion ? 0 : 0.82,
+                  ease: [0.16, 1, 0.3, 1],
+                },
+              },
             },
-          },
-          exit: {
-            opacity: 0,
-            scale: 1.28,
-            filter: "blur(12px)",
-            transition: {
-              duration: reducedMotion ? 0 : 0.82,
-              ease: [0.16, 1, 0.3, 1],
-            },
-          },
-        }}
-      >
-        <motion.div
-          animate={
-            shouldExit
+          }}
+          portalMotionProps={{
+            animate: shouldExit
               ? {
                   opacity: 0,
                   scale: 1.35,
@@ -152,25 +152,27 @@ export default function DemoIntro({
                     opacity: reducedMotion ? 0.55 : [0.35, 0.8, 0.35],
                     scale: reducedMotion ? 1 : [0.85, 1.1, 0.85],
                   }
-                : { opacity: 0, scale: 0.75 }
-          }
-          className={styles.portal}
-          initial={{ opacity: 0, scale: 0.35 }}
-          transition={{
-            delay: reducedMotion || shouldExit || !isCopyComplete ? 0 : 0.08,
-            duration: reducedMotion ? 0 : shouldExit ? 0.72 : isCopyComplete ? 2.8 : 0.4,
-            ease: "easeInOut",
-            repeat: reducedMotion || shouldExit || !isCopyComplete ? 0 : Infinity,
+                : { opacity: 0, scale: 0.75 },
+            initial: { opacity: 0, scale: 0.35 },
+            transition: {
+              delay: reducedMotion || shouldExit || !isCopyComplete ? 0 : 0.08,
+              duration:
+                reducedMotion || shouldExit
+                  ? shouldExit
+                    ? 0.72
+                    : 0
+                  : isCopyComplete
+                    ? 2.8
+                    : 0.4,
+              ease: "easeInOut",
+              repeat:
+                reducedMotion || shouldExit || !isCopyComplete ? 0 : Infinity,
+            },
           }}
-        />
-        {isCopyComplete && (
-          <motion.button
-            animate={shouldExit ? "exit" : "visible"}
-            className={styles.startButton}
-            disabled={shouldExit || hasStarted}
-            initial="hidden"
-            type="button"
-            variants={{
+          buttonMotionProps={{
+            animate: shouldExit ? "exit" : "visible",
+            initial: "hidden",
+            variants: {
               hidden: { opacity: 0, scale: 0.75 },
               visible: {
                 opacity: 1,
@@ -189,13 +191,13 @@ export default function DemoIntro({
                   ease: [0.16, 1, 0.3, 1],
                 },
               },
-            }}
-            onClick={handleStart}
-          >
-            COMENZAR
-          </motion.button>
-        )}
-      </motion.div>
+            },
+          }}
+          disabled={shouldExit || hasStarted || !isCopyComplete}
+          onClick={handleStart}
+        >
+          COMENZAR
+        </DemoContinueButton>
       <motion.div
         animate={
           shouldExit

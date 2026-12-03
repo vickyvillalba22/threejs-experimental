@@ -7,7 +7,7 @@ export default function HomeSelector() {
       <HomeParticleBurst />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] grid place-items-center"
+        className="pointer-events-none absolute inset-0 z-1 grid place-items-center"
       >
         <div className="home-circle-reveal h-[min(36rem,88vw)] w-[min(36rem,88vw)] rounded-full bg-app-background" />
       </div>
@@ -16,7 +16,7 @@ export default function HomeSelector() {
           <p className="text-[20px] tracking-[0.04em] text-app-muted">
             EXPERIENCIA TRANSMEDIA
           </p>
-          <h1 className="mt-5 font-app-display text-7xl font-light tracking-wide sm:text-[12rem]">
+          <h1 className="mt-5 font-app-display text-7xl font-light tracking-wide sm:text-[11rem]">
             CARAVAL
           </h1>
           <p className="mt-2 font-app text-3xl text-app-subtle sm:text-4xl">

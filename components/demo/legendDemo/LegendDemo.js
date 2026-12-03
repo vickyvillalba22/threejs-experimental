@@ -65,7 +65,7 @@ export default function LegendDemo({ title, description }) {
             {title}
           </SmokeReveal>
           <ul
-            className="mt-6 max-w-xl space-y-3 p-0 text-base leading-relaxed text-white/75 sm:text-[30px]"
+            className="mt-6 max-w-xl space-y-3 p-0 text-base leading-relaxed text-white/75 sm:text-[35px]"
             style={{ listStyle: "none" }}
           >
             {description.map((item, index) => (
