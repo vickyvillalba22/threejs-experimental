@@ -233,6 +233,74 @@
   font-size: 2.125rem;
 }
 
+@keyframes home-circle-reveal {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: scale(0.82);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+
+@keyframes home-element-reveal {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(18px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes home-credit-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-circle-reveal {
+  animation: home-circle-reveal 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-content-reveal > * {
+  animation: home-element-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-content-reveal > :nth-child(1) {
+  animation-delay: 180ms;
+}
+
+.home-content-reveal > :nth-child(2) {
+  animation-delay: 300ms;
+}
+
+.home-content-reveal > :nth-child(3) {
+  animation-delay: 440ms;
+}
+
+.home-content-reveal > :nth-child(4) {
+  animation-delay: 620ms;
+}
+
+.home-credit-reveal {
+  animation: home-credit-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) 850ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
