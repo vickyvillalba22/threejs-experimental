@@ -21,13 +21,19 @@ function disposeObject(object) {
 export default function DemoHatReveal({
   reducedMotion = false,
   onSettled,
+  interactionEnabled = false,
+  onFlipped,
 }) {
   const containerRef = useRef(null);
   const onSettledRef = useRef(onSettled);
+  const onFlippedRef = useRef(onFlipped);
+  const interactionEnabledRef = useRef(interactionEnabled);
 
   useEffect(() => {
     onSettledRef.current = onSettled;
-  }, [onSettled]);
+    onFlippedRef.current = onFlipped;
+    interactionEnabledRef.current = interactionEnabled;
+  }, [interactionEnabled, onFlipped, onSettled]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -49,7 +55,8 @@ export default function DemoHatReveal({
     renderer.domElement.style.display = "block";
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
-    renderer.domElement.style.pointerEvents = "none";
+    renderer.domElement.style.pointerEvents = "auto";
+    renderer.domElement.style.touchAction = "none";
     renderer.domElement.setAttribute("aria-hidden", "true");
     container.appendChild(renderer.domElement);
 
@@ -70,6 +77,13 @@ export default function DemoHatReveal({
     let animationFrameId = null;
     let revealStartedAt = null;
     let hasSettled = false;
+    let hasUserRotated = false;
+    let hasFlipped = false;
+    let isDragging = false;
+    let rotationX = Math.PI;
+    let rotationY = 0.18;
+    let rotationZ = 0;
+    let lastPointer = { x: 0, y: 0 };
     const loader = new GLTFLoader();
     const revealDelay = reducedMotion ? 0 : 1.15;
     const revealDuration = reducedMotion ? 0 : 2.8;
@@ -137,6 +151,49 @@ export default function DemoHatReveal({
       renderer.setSize(width, height, false);
     }
 
+    function handlePointerDown(event) {
+      if (!interactionEnabledRef.current || !hasSettled || hasFlipped) return;
+
+      isDragging = true;
+      lastPointer = { x: event.clientX, y: event.clientY };
+      renderer.domElement.setPointerCapture(event.pointerId);
+    }
+
+    function handlePointerMove(event) {
+      if (!isDragging) return;
+
+      const deltaX = event.clientX - lastPointer.x;
+      const deltaY = event.clientY - lastPointer.y;
+      lastPointer = { x: event.clientX, y: event.clientY };
+      rotationY += deltaX * 0.01;
+      rotationX = THREE.MathUtils.clamp(
+        rotationX + deltaY * 0.01,
+        -Math.PI,
+        Math.PI,
+      );
+      hasUserRotated = true;
+
+      const isCupUp = rotationX <= Math.PI * 0.2;
+      if (isCupUp !== hasFlipped) {
+        hasFlipped = isCupUp;
+        if (isCupUp) {
+          onFlippedRef.current?.(true);
+        }
+      }
+    }
+
+    function handlePointerUp(event) {
+      isDragging = false;
+      if (renderer.domElement.hasPointerCapture(event.pointerId)) {
+        renderer.domElement.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    renderer.domElement.addEventListener("pointerdown", handlePointerDown);
+    renderer.domElement.addEventListener("pointermove", handlePointerMove);
+    renderer.domElement.addEventListener("pointerup", handlePointerUp);
+    renderer.domElement.addEventListener("pointercancel", handlePointerUp);
+
     const clock = new THREE.Clock();
 
     function animate() {
@@ -165,9 +222,18 @@ export default function DemoHatReveal({
           settleBounce;
         hatObject.position.z =
           normalizedOffset.z + THREE.MathUtils.lerp(-1.2, 0.15, flightProgress);
-        hatObject.rotation.x = THREE.MathUtils.lerp(Math.PI * 0.48, Math.PI, flightProgress);
-        hatObject.rotation.y = THREE.MathUtils.lerp(-1.65, 0.18, flightProgress);
-        hatObject.rotation.z = THREE.MathUtils.lerp(-0.48, 0, flightProgress);
+        if (progress < 1) {
+          rotationX = THREE.MathUtils.lerp(
+            Math.PI * 0.48,
+            Math.PI,
+            flightProgress,
+          );
+          rotationY = THREE.MathUtils.lerp(-1.65, 0.18, flightProgress);
+          rotationZ = THREE.MathUtils.lerp(-0.48, 0, flightProgress);
+          hatObject.rotation.x = rotationX;
+          hatObject.rotation.y = rotationY;
+          hatObject.rotation.z = rotationZ;
+        }
         hatObject.scale.setScalar(
           hatModelScale * THREE.MathUtils.lerp(0.78, 1, flightProgress),
         );
@@ -175,7 +241,14 @@ export default function DemoHatReveal({
         if (progress >= 1) {
           hatObject.position.y =
             normalizedOffset.y - 0.72 + Math.sin(elapsed * 1.2) * 0.025;
-          hatObject.rotation.y = 0.18 + Math.sin(elapsed * 0.7) * 0.025;
+          if (!hasUserRotated) {
+            rotationX = Math.PI;
+            rotationY = 0.18 + Math.sin(elapsed * 0.7) * 0.025;
+            rotationZ = 0;
+          }
+          hatObject.rotation.x = rotationX;
+          hatObject.rotation.y = rotationY;
+          hatObject.rotation.z = rotationZ;
           if (!hasSettled) {
             hasSettled = true;
             onSettledRef.current?.();
@@ -197,6 +270,10 @@ export default function DemoHatReveal({
       isDisposed = true;
       resizeObserver.disconnect();
       window.removeEventListener("resize", resize);
+      renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
+      renderer.domElement.removeEventListener("pointermove", handlePointerMove);
+      renderer.domElement.removeEventListener("pointerup", handlePointerUp);
+      renderer.domElement.removeEventListener("pointercancel", handlePointerUp);
       if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
       if (hatObject) disposeObject(hatObject);
       renderer.dispose();
@@ -207,7 +284,9 @@ export default function DemoHatReveal({
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0 z-[4] pointer-events-none"
+      className={`absolute inset-0 z-[4] ${
+        interactionEnabled ? "pointer-events-auto" : "pointer-events-none"
+      }`}
       aria-label="Sombrero de copa entrando en la escena"
     />
   );

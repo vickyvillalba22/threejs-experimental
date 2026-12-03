@@ -12,6 +12,7 @@ import {
 import { useDemoTransition } from "@/components/demo/DemoTransitionLayout";
 import DemoCardBurst from "@/components/demo/carruselDemo/DemoCardBurst";
 import DemoHatReveal from "@/components/demo/carruselDemo/DemoHatReveal";
+import SmokeReveal from "@/components/transitions/SmokeReveal";
 
 const MAGIC_SPARKLES = [
   { left: "13%", top: "34%", x: -34, y: -42, delay: 0 },
@@ -39,7 +40,7 @@ export default function CarruselDemo() {
   const [foundCards, setFoundCards] = useState(0);
   const [flyingCards, setFlyingCards] = useState([]);
   const [cardBurstActive, setCardBurstActive] = useState(false);
-  const [hatVisible, setHatVisible] = useState(true);
+  const [hatInteractionEnabled, setHatInteractionEnabled] = useState(false);
   const phase = foundCards === 7 ? "completion" : "search";
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export default function CarruselDemo() {
 
   function handleCardsBurstComplete() {
     stopDemoSound("cards", { fadeOut: 500 });
-    setHatVisible(false);
+    setHatInteractionEnabled(true);
   }
 
   function handleCardFound() {
@@ -126,8 +127,10 @@ export default function CarruselDemo() {
     setFlyingCards((current) => current.filter((card) => card.id !== id));
   }
 
-  function handleHatDisappearComplete() {
-    if (hatVisible || legendNavigationStartedRef.current) return;
+  function handleHatFlipped(isFlipped) {
+    if (!isFlipped || !hatInteractionEnabled || legendNavigationStartedRef.current) {
+      return;
+    }
 
     legendNavigationStartedRef.current = true;
     router.push("/demo/legendDemo");
@@ -205,36 +208,23 @@ export default function CarruselDemo() {
       {phase === "completion" && (
         <>
           <motion.div
-            className="pointer-events-none absolute inset-0 z-[4]"
-            animate={
-              hatVisible
-                ? {
-                    opacity: 1,
-                    scale: 1,
-                    rotate: 0,
-                    filter: "blur(0px)",
-                  }
-                : {
-                    opacity: 0,
-                    scale: 0.42,
-                    rotate: -8,
-                    filter: "blur(16px)",
-                  }
-            }
-            transition={
-              shouldReduceMotion
-                ? { duration: 0 }
-                : { duration: 0.72, ease: [0.16, 1, 0.3, 1] }
-            }
+            className={`absolute inset-0 z-[4] ${
+              hatInteractionEnabled
+                ? "pointer-events-auto"
+                : "pointer-events-none"
+            }`}
+            animate={{ opacity: 1, scale: 1, rotate: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0 }}
             style={{
               transformOrigin: "50% 50%",
               willChange: "transform, opacity, filter",
             }}
-            onAnimationComplete={handleHatDisappearComplete}
             aria-hidden="true"
           >
             <DemoHatReveal
               reducedMotion={shouldReduceMotion}
+              interactionEnabled={hatInteractionEnabled}
+              onFlipped={handleHatFlipped}
               onSettled={() => setCardBurstActive(true)}
             />
           </motion.div>
@@ -247,6 +237,23 @@ export default function CarruselDemo() {
           )}
         </>
       )}
+
+      <AnimatePresence>
+        {hatInteractionEnabled && (
+          <SmokeReveal
+            as="section"
+            key="hat-instruction"
+            className="pointer-events-none absolute inset-x-4 bottom-90 z-10 mx-auto w-full text-center"
+            aria-label="Instrucción para descubrir la identidad del mago"
+            delay={0.12}
+            duration={1.45}
+          >
+            <p className="text-[1.35rem] leading-relaxed text-app-text sm:text-[2.5rem]">
+              Gira el sombrero hacia arriba para descubrir la identidad del mago.
+            </p>
+          </SmokeReveal>
+        )}
+      </AnimatePresence>
 
       <motion.div
         ref={counterRef}
